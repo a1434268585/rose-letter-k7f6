@@ -44,6 +44,25 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 #gameMenu button{display:block;margin:8px auto;width:92%;min-height:46px;border:1px solid #e7b98577;border-radius:30px}
 #gameMenu #stay{background:#ffde9e;color:#492d20}#gameMenu h2{font:24px serif;color:#ffe6ae;margin:6px}#menuHint{font-size:15px}
 #scene:has(#gameMenu:not([hidden])) #bar{visibility:hidden}
+
+#scene{height:calc(100% - env(safe-area-inset-bottom,0px))}
+#scene button{ -webkit-tap-highlight-color:transparent}
+#action,#petCat{min-height:44px}
+nav{z-index:4;gap:6px}
+#extras{position:absolute;inset:0;pointer-events:none;z-index:6;display:grid;place-items:center;background:#030923b8}
+#extras>div{pointer-events:auto;width:min(88%,350px);max-height:86%;overflow:auto;padding:24px 12px;border-radius:22px;background:linear-gradient(#fff9e9,#ffe5ba);color:#6b3034;text-align:center;font:clamp(15px,4vw,18px)/1.85 serif;border:4px double #dfac6b;box-shadow:0 16px 58px #0007;animation:unfold .38s ease-out}
+#extras:not([hidden]){pointer-events:auto}
+#extras h2{font-size:1.27em;letter-spacing:2px;margin:0 0 12px}
+#extraBody p{margin:8px 0}
+#extraBody p:before{content:'✦';color:#b57338;display:block;font-size:12px;line-height:14px}
+#extras button{background:#8a3a43;color:#fff4d4;padding:11px 30px;border-radius:32px;margin-top:12px}
+@keyframes unfold{from{opacity:0;transform:translateY(12px) scale(.9) rotate(-2deg)}}
+#roses,#paw{border-radius:20px;touch-action:manipulation}
+#readHint{position:absolute;z-index:4;bottom:5%;left:50%;transform:translateX(-50%);pointer-events:none;background:#783833ed;color:#fff4d4;border-radius:99px;padding:6px 16px;font-size:14px;white-space:nowrap}
+#pure{font-size:13px;padding:0 10px}
+#scene.clean nav,#scene.clean #action,#scene.clean #petCat{display:none}
+@media(max-width:355px){nav button{padding:0 9px;height:39px}#sound{width:39px}}
+
 #cardImage{-webkit-touch-callout:default}
 </style>
 </head>
@@ -74,8 +93,13 @@ svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.65;strok
 <div><button id="backCard">返回</button><a id="getCard" download="妮妮姐的28岁生日纪念卡.png">下载纪念卡</a></div>
 </section><section id="gameMenu" hidden role="dialog" aria-modal="true" aria-labelledby="menuTitle"><div><h2 id="menuTitle"></h2><p id="menuHint"></p><button id="stay"></button><button id="here">重玩本幕</button><button id="reset"></button></div></section><div id="status">正在点亮星空…</div>
 <div id="live" aria-live="polite"></div>
+<button id="roses" class="letterKey" hidden aria-label="回看六句祝福"></button>
+<button id="paw" class="letterKey" hidden aria-label="摸摸小猫"></button>
+<div id="readHint" hidden>向上滑动，继续读信 ↑</div>
+<section id="extras" role="dialog" aria-modal="true" aria-labelledby="extraTitle" hidden><div><h2 id="extraTitle"></h2><div id="extraBody"></div><button id="closeExtra">收好啦</button></div></section>
 <button hidden id="action"></button><button hidden id="petCat"></button><button id="tap" hidden aria-label="轻触开启"></button>
 <nav hidden id="bar" aria-label="播放控制">
+<button id="pure" hidden>纯净观赏</button>
 <button id="skip" hidden>跳过片头</button>
 <button id="again" hidden><svg viewBox="0 0 24 24"><path d="M3 5v6h6M4 10a8.5 8.5 0 1 1 2 8"/></svg>菜单</button>
 <button id="sound" aria-pressed="true" aria-label="关闭声音">
@@ -379,7 +403,12 @@ function lastView(now,card=false){
  for(let j of [-1,0,1])oval(j*12,-71+Math.abs(j)*5,4.6,'#ed9c99',5.8)});
  c.restore();
  for(let i=0;i<28;i++){let v=(now*.132+i*.618)%1,x=175*Math.sin(i*63+.7*v);group(q*Math.sin(v*PI),()=>star(x,273-v*333,2+i%5,gold))}
- group(go(5,6,a),()=>txt('妮妮姐，生日快乐！',238,20,gold,1))
+ group(go(5,6,a),()=>txt('妮妮姐，生日快乐！',226,19,gold,1))
+ if(st==='done'){
+ const n=e.touches||0;
+ txt(n?'♥ '.repeat(n)+'♡ '.repeat(3-n):'轻轻摸摸我吧  ♡',260,16,iv);
+ group(1-go(0,.72,now-(e.pat??-10)),()=>{txt('♥',-44-58*(now-e.pat),32,'#ff9ba5')})
+ }
  }
  c.restore();
  if(st==='done')group(1,()=>{c.translate(-85*u,0);button(H/2+313*u,'保存纪念卡');c.translate(170*u,0);button(H/2+313*u,'再玩一次')})
@@ -418,10 +447,12 @@ function festivalView(now){
  c.fillStyle=grad(-h,h*2,'#020824','#06163aa6','#08103325','#07091e24','#08071c89');c.fillRect(-w,-h,2*w,h*2);
  for(let [x,y,r,k] of stars)group(.52+.38*Math.sin(now*2+k),()=>star((x-X)/u,y/u-h,r/u*2.5,iv))
  });
+ if(t<1.65)meteor(180,-292,t/1.65,346,-.44,1.2);
+ if(firstWish>=0&&!f.clean)group(box(1.68,2,3,3.68,t),()=>caption('送给你的 · '+letters[firstWish][0],28,18,letters[firstWish][4]));
  const palette=['#ffd276','#ff789e','#85eaff','#c2a4ff','#fff1ca'];
  c.globalCompositeOperation='lighter';c.lineCap='round';
  for(let s of f.shots){
- let a=t-s.at,col=palette[s.color],xx=s.x,yy=s.y;
+ let a=t-s.at,col=['#ff80b3','#ffe080','#83ceff','#83ffe0','#ffcb51','#cc91ff'][s.theme]||palette[s.color],xx=s.x,yy=s.y;
  if(a<0){
  let q=cl(1+a/s.span),x=s.from+(xx-s.from)*q,y=yy+(191-yy)*(1-q)**1.55;
  group(.9,()=>{let g=c.createLinearGradient(x,y,x,y+76);g.addColorStop(0,iv);g.addColorStop(1,col+'00');c.beginPath();c.moveTo(x,y);c.lineTo(x+(s.from-xx)*.16,y+76);line(g,2);aura(x,y,17,col+'be');star(x,y,5,iv)});continue
@@ -432,11 +463,13 @@ function festivalView(now){
  let fall=23*a*a,old=23*(a-.118)**2;
  for(let d of s.dots){
  if(a>d.life)continue;
+ if(s.theme===4){fall=55*a*a;old=55*(a-.118)**2}
+ if(s.theme===3)col=['#ff9cd4','#95f6ff','#ffdc89','#adb3ff'][Math.floor(d.seed*4)%4];
  let x=xx+d.dx*radius,y=yy+d.dy*radius+fall,alpha=1-go(.34,d.life,a);
  c.globalAlpha=alpha*(.69+.28*Math.sin(14*a+d.seed));
  c.beginPath();c.moveTo(xx+d.dx*prev,yy+d.dy*prev+old);c.lineTo(x,y);line(col,1.6);
  c.fillStyle=d.seed>4?iv:col;c.fillRect(x-1,y-1,2,2);
- if(d.seed<1.05)star(x,y,3.4,col)
+ if(d.seed<(s.theme===4?2.5:1.05))star(x,y,3.4,col)
  }
  c.globalAlpha=1
  }
@@ -457,7 +490,7 @@ function festivalView(now){
  caption('妮妮姐',-29,30,iv,5);caption('生日快乐！',27,34,gold,2);
  for(let j of [-1,1]){star(j*87,-30,6,gold);star(j*105,-30,3,iv)}
  for(let i=0;i<28;i++){
- let a=i*tau/28-.5*PI,x=140*Math.cos(a),y=-151+100*Math.sin(a);
+ let a=heartAngles[i],x=139*Math.sin(a)**3,y=-171+6.6*(-13*Math.cos(a)+5*Math.cos(2*a)+2*Math.cos(3*a)+Math.cos(4*a));
  let r=4.6+2.3*Math.cos(3*t+i);
  aura(x,y,13,'#ffbb5577');star(x,y,r,gold)
  }
@@ -469,11 +502,13 @@ function festivalView(now){
  path('M0 7 Q-9 2 -4 -6 Q6 -8 4 1Z',grad(-7,14,'#ffe9cd','#ff789b'))})
  }
  });
- group(box(.7,1.5,6,7,t),()=>{
+ if(!f.clean)group(box(.7,1.5,6,7,t),()=>{
  c.beginPath();c.roundRect(-121,h-57,242,36,18);paint('#040b28ac');
  caption('轻点夜空，再放一束烟花',h-39,15,iv,1)
  });
- c.restore();if(f.done)group(1,()=>{c.translate(-85*u,0);button(H/2+325*u,'重温第八幕');c.translate(170*u,0);button(H/2+325*u,'收下最后的信')})
+ group(go(11,12.8,t),()=>{caption('希望以后每一年的今天，',89,16,iv);caption('你都能像此刻一样开心。',118,16,iv)});
+ if(f.clean)group(1-go(.65,1.6,now-f.cleanAt),()=>caption('轻点屏幕恢复按钮',h-50,14));
+ c.restore();if(f.done&&!f.clean)group(1,()=>{c.translate(-85*u,0);button(H/2+325*u,'重温第八幕');c.translate(170*u,0);button(H/2+325*u,'收下最后的信')})
 }
 function wishView(now){
  const {phase:p,progress:q}=wish,a=now-wish.start,night=p==='night'||p==='done',dim=night?go(.38,2.75,a):0;
@@ -508,6 +543,7 @@ function wishView(now){
  let v=(now*.09+i*.618)%1,x=j*(105+77*Math.cos(91*i)),y=226-v*345;
  group(Math.sin(v*PI)*.8,()=>{aura(x,y,11,'#ffb95477');star(x,y,2+(i%3),gold)})
  }
+ if(p==='count'||p==='blow'){let shade=c.createRadialGradient(0,-42,25,0,-42,317);shade.addColorStop(0,'#ffb34025');shade.addColorStop(1,'#020519aa');c.fillStyle=shade;c.fillRect(-w,-h,2*w,2*h)}
  if(!night){
  textAt('28 岁的愿望',-268,30,iv,3);
  if(p==='ready'){
@@ -525,7 +561,7 @@ function wishView(now){
  textAt('让星星陪你静静许愿',301,17,gold);if(enabled)textAt('♫  生日快乐歌',342,14,iv)
  }else{
  textAt('愿望许好了吗？',-188,21,gold);
- textAt('按住下方按钮两秒，吹灭烛光',-145,16);
+ textAt(wish.retry>now?'还没吹灭，再按住两秒哦':'按住下方按钮两秒，吹灭烛光',-145,16);
  if(q>0){c.beginPath();c.roundRect(-88,276,176,54,27);line('#ffe8a1',2);c.fillStyle='#ffde86';c.fillRect(-80,341,160*q,3)}
  }
  }
@@ -547,7 +583,7 @@ function wishView(now){
  group(go(.2,.65,a)*(.79+.2*Math.cos(now*2+i)),()=>{aura(x,y,16,'#ffbd5488');star(x,y,i%3?4:7,gold)})
  }
  group(go(2.65,3.9,a),()=>{
- textAt('你的愿望',50,24,gold,3);textAt('已经交给星星保管啦。',100,21,iv,2);
+ textAt('嘘～你的愿望',50,24,gold,3);textAt('已经被星星偷偷记住啦。',100,21,iv,2);
  meteor(182,-258,((a-2.65)%6)/2,300,-.42,1)
  })
  }
@@ -890,9 +926,9 @@ function lakeView(now){
  words('快乐储存量  '+l.count*10+'%',-226,16,gold);
  for(let i=0;i<10;i++)star((i-4.5)*18,-200,6,i<l.count?gold:'#d4eaff59');
  group(1,()=>{
- c.translate(0,298+3*Math.sin(now*1.8));c.rotate(.028*Math.sin(now));
+ c.translate(0,298-16*box(0,.1,.14,.4,a-(l.last??-3))+3*Math.sin(now*1.8));c.rotate(.028*Math.sin(now));
  oval(0,29,97,'#0c123a99',7);
- group(1,()=>{c.scale(.44,.44);c.translate(0,-113);kitten(now,end>=0?6:1,false,false,1,0,0)});
+ group(1,()=>{c.scale(.44,.44);c.translate(0,-113);kitten(now,end>=0||l.count%3===0&&l.count?6:1,false,false,1,0,0)});
  path('M-98 -21 Q0 16 98 -21 L64 18 Q0 34 -64 18Z',grad(-22,55,'#fff6ce','#ffb26c','#9f5052'),'#ffe2a5',1.2);
  poly([[-98,-21],[-26,17],[0,-2]],'#ffda92');poly([[98,-21],[26,17],[0,-2]],'#f4b46e');
  star(0,9,9,iv)
@@ -920,11 +956,13 @@ function lakeView(now){
  [x,y]=l.pos[i]||[x,y];
  let f=go(1.05,1.7,v),sx=x*(1-f)+(i-4.5)*18*f,sy=y*(1-f)-200*f;
  group(1-go(1.62,1.75,v),()=>{light(sx,sy,46,'#ffc652c9');star(sx,sy,18-12*f,gold);star(sx,sy,8-5*f,iv)});
- group(1-go(.78,1.26,v),()=>{c.translate(x,y+33-10*v);words(pairs[i][1],0,19,gold)});
+ group(1-go(.78,1.26,v),()=>{c.translate(x,y+22-72*v);words(pairs[i][1],0,21,gold)});
  group(1-go(.24,.85,v),()=>{for(let j=0;j<14;j++){let d=(34+48*v)*(1+.23*Math.sin(j*76));star(x+d*Math.cos(j*2.4),y+d*Math.sin(j*2.4)+v*v*21,3+j%5,gold)}})
+ if(v<.5){c.beginPath();c.arc(x,y,39+65*v,0,tau);line('rgba(255,232,162,'+(.65-1.3*v)+')',2)}
  }
  }
  });
+ if(end>=0)group(box(0,.46,1.35,2.1,end),()=>{light(0,203,303,'#ffd276af');for(let i=0;i<52;i++)star(182*Math.sin(i*73),192+169*((i*.618+end*.16)%1),2+i%4,gold)});
  group(win,()=>{
  c.translate(0,52*(1-win));
  words('检测结果',-271,26,iv,3);words('烦恼剩余量  0%     快乐储存量  100%',-220,16,gold);
@@ -937,8 +975,8 @@ function lakeView(now){
  label('持有人  ·  妮妮姐',0,-74,17,'#854e3e',2);
  group(1,()=>{c.translate(-4,21);c.scale(.6,.6);kitten(now,6,false,false,1,0,0)});
  group(1,()=>{c.translate(103,48);c.rotate(.25);c.scale(1.64,1.64);seal()});
- label('有效期  ·  永久',0,140,17,'#844636',2);label('愿每一天都有小小的欢喜',0,171,15,'#854e3e',.5);
- words('恭喜妮妮姐，通行证已送达！',252,18,iv);
+ label('有效期  ·  永久',0,140,17,'#844636',2);label(lastGift?'送你一颗「'+lastGift+'」星':'愿每一天都有小小的欢喜',0,171,15,'#854e3e',.5);
+ words('今天，烦恼就交给我保管吧。',239,17,iv);words('你只负责开开心心过生日。',269,17,gold);
  for(let i=0;i<28;i++){let y=((now*.19+i*.618)%1-.5)*820;star(Math.sin(i*53)*34+(i%2?1:-1)*175,y,3+i%6,gold)}
  });
  c.restore();
@@ -958,7 +996,7 @@ function gardenView(now){
  if(g.score>=5)for(let i=0;i<3;i++)group(.82,()=>{c.translate((i===1?-1:1)*(139+21*Math.cos(now+i)),100*Math.sin(now*.8+i*3));for(let j of [-1,1])oval(j*5,0,3+2*Math.sin(10*now),i===1?'#f5b6cb':'#ffe49d',8,j*.56)});
  if(g.score>=20)for(let i=0;i<18;i++){let v=(now*.16+i*.618)%1;oval(169*Math.sin(i*19+v),v*720-350,5,'#ffc5d57a',2.3,now+i)}
  for(let f of g.flowers)group(go(0,.22,g.time-f.at)*(1-go(278,355,f.y)),()=>{
- glow(f.pos,f.y,49,'#ffbc65bc');let special=g.score>=25||g.score>=10&&f.k%4===1;if(special)glow(f.pos,f.y,60,'#ffe668b8');rose(f.pos,f.y,special?22:19,.38*Math.sin(now*3+f.k),special?'gold':g.score<5);star(f.pos+17,f.y-16,5,gold)
+ glow(f.pos,f.y,49,'#ffbc65bc');let special=f.golden;if(special)glow(f.pos,f.y,60,'#ffe668b8');rose(f.pos,f.y,special?22:19,.38*Math.sin(now*3+f.k),special?'gold':g.score<5);star(f.pos+17,f.y-16,5,gold)
  });
  for(let p of g.sparks){
  let q=(g.time-p.at)/.65;
@@ -983,6 +1021,7 @@ function gardenView(now){
  let v=(now*.17+i*.618)%1;
  group(Math.sin(PI*v),()=>oval(181*Math.sin(729*i+.3*Math.sin(now+i)),v*827-416,5+i%4,i%2?'#ff8b98':'#ffc2ae',2.9,now*2+i))
  }
+ group(1-go(2,4,a),()=>{for(let k=0;k<12;k++){let y=((a*.32+k*.618)%1)*854-430;rose((k%2?1:-1)*(135+29*Math.sin(k*23+a)),y,9+k%5,a*2+k,true)}});
  group(rise,()=>{poly([[-85,94],[85,94],[21,196],[-21,196]],grad(67,129,'#ffefcc','#ec9577'),'#ffeabc');for(let j of [-1,1])oval(19*j,161,24,'#aa1637',12,-.4*j);oval(0,161,9,gold)});
  for(let i=0;i<28;i++){
  let q=go(i*.045,1.58+i*.045,a),r=12.3*Math.sqrt(i),b=i*2.4;
@@ -995,18 +1034,18 @@ function gardenView(now){
  if(intro){
  title('第三幕',Y(-263),16,gold,4);bars(Y(-263),54);title('魔法玫瑰花园',Y(-214),33,iv,2);
  title('左右滑动，帮小猫接住 28 朵玫瑰',Y(-140),17,iv,1);
- title('漏接不扣分，慢慢来就好',Y(-106),15,gold,1);
+ title('漏接不扣分，金玫瑰会帮你吸花',Y(-106),15,gold,1);
  button(Y(243),'开始接花')
  }else if(finish){
  group(go(.2,1,a),()=>{title('28 朵玫瑰',Y(-265),29,gold,3);title(wishes[28],Y(-204),22,iv,1)});
- group(go(2.65,3.48,a),()=>{c.fillStyle='#110d2aca';c.beginPath();c.roundRect(X-158*u,Y(218),316*u,78*u,24*u);c.fill();title('妮妮姐，这是送给 28 岁的你',Y(241),18,iv,1);title('第一份祝福。',Y(274),18,iv,1)});
+ group(go(2.65,3.48,a),()=>{c.fillStyle='#110d2aca';c.beginPath();c.roundRect(X-158*u,Y(218),316*u,78*u,24*u);c.fill();title('妮妮姐，花里藏着六句祝福',Y(241),18,iv,1);title('轻点花束，再读一遍',Y(274),18,iv,1)});
  if(g.phase==='done')group(1,()=>{c.translate(-85*u,0);button(Y(332),'再玩一次');c.translate(170*u,0);button(Y(332),'去星光湖')})
  }else{
  let yy=Y(-277);title(g.score+' / 28',yy,23,iv,2);group(1,()=>{c.translate(X-77*u,yy);c.scale(u,u);rose(0,0,13)});
  for(let i=0;i<28;i++)oval(X+(i-13.5)*7*u,yy+24*u,2.35*u,i<g.score?gold:'#ffffff50');
  let b=g.time-g.wishAt;
  if(b<3.3)group(box(0,.32,2.85,3.3,b),()=>{c.fillStyle='#120f30cc';c.beginPath();c.roundRect(X-164*u,Y(-226),328*u,45*u,22*u);c.fill();title(g.wish,Y(-204),18,gold,1)});
- title('左右滑动  ·  接住玫瑰',Y(342),15,iv,1)
+ title(g.magnet>g.time?'✦  金色玫瑰正在帮你接花  ✦':'左右滑动  ·  接住玫瑰',Y(342),15,iv,1)
  }
 }
 function room(now){
@@ -1139,29 +1178,74 @@ const stageNames=['','零点来信','小猫的秘密任务','魔法玫瑰花园'
 const stageIndex={movie:1,mail:1,opening:1,end:1,room:2,garden:3,lake:4,post:5,cake:6,wish:7,festival:8,ending:9};
 const saveKey='nini.letter.progress2';
 let firstWish=-1,restoring=false,menuOpen=false,persist=true,returning=null;
+let petted=null, lastGift='';
+const sceneRoot=$('scene');
+function present(title,lines){
+ $('extraTitle').textContent=title;
+ $('extraBody').replaceChildren(...lines.map(s=>{const line=document.createElement('p');line.textContent=s;return line}));
+ $('extras').hidden=false;$('bar').inert=true;$('closeExtra').focus({preventScroll:true});chime()
+}
+$('roses').onclick=()=>garden.time-garden.end>3.9&&present('玫瑰里的六句祝福',Object.values(wishes));
+$('paw').onclick=()=>{
+ ending.touches=(ending.touches||0)+1;
+ ping(ending.touches);ending.pat=elapsed;
+ if(ending.touches>=3){
+ ending.touches=0;
+ present('小猫偷偷留下的便签',['妮妮姐，还有一件事。','那个人为了准备这个生日惊喜，反反复复检查了好多遍呢。','如果你今天有那么一点点开心，记得偷偷告诉他一声。','喵～我的任务完成啦！'])
+ }
+};
+$('closeExtra').onclick=()=>{$('extras').hidden=true;$('bar').inert=false;$(mode==='garden'?'roses':'paw').focus()};
+function cleanSky(on){
+ sceneRoot.classList.toggle('clean',on);
+ if(mode==='festival'){festival.clean=on;festival.cleanAt=elapsed};
+ if(on)notify('纯净观赏中，轻点屏幕恢复按钮')
+}
+$('pure').onclick=()=>{cleanSky(true);draw()};
+sceneRoot.addEventListener('click',e=>{
+ if(sceneRoot.classList.contains('clean')){e.stopPropagation();cleanSky(false)}
+},true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){cleanSky(false);if(!$('extras').hidden)$('closeExtra').click()}});
+function extras(){
+ $('roses').hidden=$('paw').hidden=true;
+ $('pure').hidden=mode!=='festival'||festival.show<0;
+ if(mode!=='festival'||festival.show<0)cleanSky(false);
+ if(mode==='garden'&&garden.phase==='done')place($('roses'),W/2,H/2+77*u,205*u,176*u,'回看六句祝福');
+ if(mode==='ending'&&ending.state==='done')place($('paw'),W/2,H/2+45*u,240*u,302*u,'摸摸小猫');
+ $('readHint').hidden=mode!=='ending'||ending.state!=='read'||paper.scrollTop>12||paper.scrollHeight<=paper.clientHeight;
+}
+
 function checkpoint(){
  if(restoring||!persist||mode==='cover')return;
- let data={level:stageIndex[mode],firstWish,flavor:cake?.flavor||0};
+ let data={level:stageIndex[mode],firstWish,petted,lastGift,enabled,flavor:cake?.flavor||0};
  if(mode==='garden')data.roses=garden.score;
  if(mode==='lake')data.popped=lake.at.map(Number.isFinite);
  if(mode==='cake')data.cake={step:cake.step,n:cake.n,marks:cake.marks.map(({k,i})=>({k,i})),lit:cake.lit};
  if(mode==='ending')data.final=ending.state;
+ if(mode==='room')data.step=step;
+ if(mode==='post')data.post={chosen:post.chosen,state:post.state};
+ if(mode==='festival')data.fest={page:festival.page,sky:festival.show>=0};
+ if(mode==='ending'&&ending.state==='read')data.scroll=paper.scrollTop;
+ if(mode==='wish')data.phase=wish.phase;
  try{localStorage.setItem(saveKey,JSON.stringify(data))}catch{persist=false}
 }
 function continueFrom(d){
  restoring=true;firstWish=d.firstWish??-1;stopBirthday();music.pause();$('cardImage').removeAttribute('src');
+ petted=d.petted??null;lastGift=d.lastGift||'';if(typeof d.enabled==='boolean'){enabled=d.enabled;renderSound()}
  try{
  switch(d.level){
- case 2:page(0);break;
+ case 2:page(0);if(d.step>0){page(d.step);woke=elapsed-3}break;
  case 3:visit(d.roses?'play':'intro');garden.score=d.roses||0;
  if(garden.score===28){garden.phase='done';garden.end=-5}break;
  case 4:enterLake();lake.at=pairs.map((_,i)=>d.popped?.[i]?-5:Infinity);lake.count=lake.at.filter(Number.isFinite).length;
  if(lake.count===10){lake.done=-6;lake.phase='won'}break;
- case 5:enterPost();break;
+ case 5:enterPost();if(d.post?.chosen>=0){post.chosen=d.post.chosen;post.state=d.post.state==='fly'?'done':d.post.state;post.time=9}break;
  case 6:enterCake();if(d.cake)Object.assign(cake,d.cake,{marks:d.cake.marks.map(m=>({...m,at:-5})),flavor:d.flavor});break;
- case 7:enterWish();cake.flavor=d.flavor||0;break;
- case 8:secret();break;
- case 9:finalScene(d.final==='read'?'read':'arrival');if(['peek','card','done','wait'].includes(d.final)){ending.state='done';ending.time=7}break;
+ case 7:enterWish();cake.flavor=d.flavor||0;if(['night','done','blow'].includes(d.phase)){wish.phase=d.phase==='blow'?'blow':'done';wish.start=elapsed-6}break;
+ case 8:secret();festival.page=d.fest?.page||0;if(d.fest?.sky)festival.show=0;break;
+ case 9:{
+ const st=['peek','wait'].includes(d.final)?'wait':['card','done'].includes(d.final)?'done':d.final==='read'?'read':'arrival';
+ finalScene(st);if(st==='done')ending.time=7;
+ if(st==='read')requestAnimationFrame(()=>{paper.scrollTop=d.scroll||0;extras()});break}
  default:start()
  }
  }finally{restoring=false;controls();draw();last=performance.now()}
@@ -1181,7 +1265,7 @@ function menu(kind){
  $('here').hidden=fresh||confirming;$('reset').textContent=confirming?'确认从头开始':'从头开始';
  $('stay').onclick=()=>{if(confirming){menu(mode==='cover'?'fresh':'pause');return}hideMenu();if(fresh)continueFrom(returning)};
  $('reset').onclick=()=>{if(!confirming){menu('confirm');return}hideMenu();start()};
- $('here').onclick=()=>{let d={level:stageIndex[mode],firstWish,flavor:cake?.flavor};hideMenu();continueFrom(d)};
+ $('here').onclick=()=>{let d={level:stageIndex[mode],firstWish,petted,lastGift,flavor:cake?.flavor};hideMenu();continueFrom(d)};
  $('stay').focus({preventScroll:true})
 }
 function checkReturn(){
@@ -1194,6 +1278,7 @@ if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.protot
 };
 let ending;
 const paper=$('paper'),cardBox=$('cardBox');
+paper.addEventListener('scroll',()=>{$('readHint').hidden=paper.hidden||paper.scrollTop>12||paper.scrollHeight<=paper.clientHeight},{passive:true});
 function finalScene(state='arrival'){
  stopBirthday();music.pause();mode='ending';entered=elapsed;nextNote=elapsed;
  ending={state,time:0};
@@ -1220,7 +1305,7 @@ $('finishLetter').onclick=()=>{
 function tickEnding(dt){
  let e=ending;e.time+=Math.min(.15,dt);
  if(e.state==='wait'&&e.time>.7+(e.paws||0)*.49&&(e.paws||0)<5){e.paws=(e.paws||0)+1;festNote(70+e.paws*2,.03,.38)}if(e.state==='wait'&&e.time>=3.8){
- e.state='peek';e.time=0;chime();notify('等一下！喵～差点忘记了！那个人还让我告诉你……')
+ e.state='peek';e.time=0;checkpoint();chime();notify('等一下！喵～差点忘记了！那个人还让我告诉你……')
  }else if(e.state==='peek'&&e.time>=5.6){
  e.state='done';controls();chime();notify('今天的生日惊喜，可不只有这些哦。剩下的那份惊喜，就交给现实世界啦！')
  }
@@ -1251,6 +1336,7 @@ const skyKey=document.createElement('button');
 skyKey.className='letterKey';skyKey.hidden=true;$('action').before(skyKey);
 function secret(){
  stopBirthday();mode='festival';music.pause();entered=elapsed;nextNote=elapsed;
+ secretLines[0]=petted===true?['你摸我脑袋的时候，','我差一点就把秘密','告诉你了。']:petted===false?['你一下就答应陪我了。','那一刻，我好开心。','现在，告诉你一个秘密。']:['喵～','其实，有一件事情','我一直没有告诉你。'];
  festival={page:0,age:0,show:-1,shots:[],serial:0,next:0,beat:0,lastTap:-1,done:false};
  controls();notify(secretLines[0].join(''));draw()
 }
@@ -1261,7 +1347,7 @@ function festButtons(){
  let f=festival;
  if(f.show<0)place(action,W/2,H/2+284*u,182*u,58*u,f.page<4?'继续听':'抬头看');
  else{
- place(skyKey,W/2,H/2-15*u,W,605*u,'点亮夜空，放一束烟花');
+ place(skyKey,W/2,H/2-15*u,W,585*u,'点亮夜空，放一束烟花');
  if(f.done){place(action,W/2-85*u,H/2+325*u,164*u,54*u,'重温第八幕');place(petCat,W/2+85*u,H/2+325*u,164*u,54*u,'收下最后的信')}
  }
  return true
@@ -1269,21 +1355,31 @@ function festButtons(){
 function nextSecret(){
  let f=festival;
  if(f.done){secret();return}
- if(f.show>=0)return;
+ if(f.show>=0||f.age<.65)return;
  if(enabled&&!ac)chime();
  f.age=0;
  if(f.page<4){f.page++;controls();notify(secretLines[f.page].join(''));ping(f.page+1)}
- else{f.show=0;controls();notify('轻点夜空，放一束烟花。')}
+ else{f.show=0;f.next=1.12;controls();notify('轻点夜空，放一束烟花。')}
 }
-function launch(x,y,heart=false,fast=false){
+function launch(x,y,heart=false,fast=false,theme=-1){
  let f=festival,id=f.serial++,color=heart?1:id%5;
  let dots=Array.from({length:heart?96:112},(_,i)=>{
  let a=i*2.39996+id,r=i<67?(.88+.12*Math.random()):Math.sqrt(Math.random())*.83;
  let dx=r*Math.cos(a),dy=r*Math.sin(a);
  if(heart){a=i*Math.PI/48;let m=i%2?.96:1.01;dx=m*Math.sin(a)**3;dy=m*(-13*Math.cos(a)+5*Math.cos(2*a)+2*Math.cos(3*a)+Math.cos(4*a)+2)/16}
+ if(theme>=0){
+ const q=i/112*Math.PI*2,m=.97+.03*Math.sin(i*13);
+ if(theme===0){dx=Math.sin(q)**3;dy=(-13*Math.cos(q)+5*Math.cos(2*q)+2*Math.cos(3*q)+Math.cos(4*q)+2)/16}
+ if(theme===1){const k=i%10,edge=k%2?.43:1,ang=k*Math.PI/5-Math.PI/2,j=(k+1)%10,b=j*Math.PI/5-Math.PI/2,v=Math.floor(i/10)/11;
+ dx=(1-v)*edge*Math.cos(ang)+v*(1.43-edge)*Math.cos(b);dy=(1-v)*edge*Math.sin(ang)+v*(1.43-edge)*Math.sin(b)}
+ if(theme===2){dx=m*Math.cos(q);dy=.79*m*Math.sin(q)}
+ if(theme===3){const wing=Math.exp(Math.cos(2*q))-.75*Math.cos(4*q);dx=Math.cos(q)*wing*.51;dy=Math.sin(q)*wing*.93}
+ if(theme===4){dx=1.17*Math.cos(q);dy=-.7*Math.abs(Math.sin(q))+.22*Math.sin(37*q)}
+ if(theme===5){dx=Math.cos(q)*Math.cos(5*q);dy=Math.sin(q)*Math.cos(5*q)}
+ }
  return {dx,dy,life:1.23+Math.random()*.83,seed:Math.random()*6}
  });
- f.shots.push({x,y,heart,color,id,dots,from:Math.max(-144,Math.min(144,x+45*Math.sin(id*3.7))),at:f.show-1.85+(fast?.38:.87),span:fast?.38:.87,size:heart?76:80+Math.random()*36});
+ f.shots.push({x,y,theme,heart,color,id,dots,from:Math.max(-144,Math.min(144,x+45*Math.sin(id*3.7))),at:f.show-1.85+(fast?.38:.87),span:fast?.38:.87,size:theme>=0?104:heart?76:80+Math.random()*36});
  if(f.shots.length>12)f.shots.shift()
 }
 skyKey.onclick=e=>{
@@ -1310,8 +1406,8 @@ function tickFest(dt){
  let j=f.seq||0;f.seq=j+1;
  let heart=j===3||j===10||j>10&&j%3===0;
  let x=j===0?-55:j===1?84:j===3?0:(j%2?1:-1)*(t<6?96:139);
- launch(x,j===3?-170:t<6?-155+85*Math.sin(j*4.7):[-232,-66,55,-140][j%4],heart);
- f.next=t+(j===0?1.17:t<6?.72:t<15?.62:2.45)
+ if(j===0&&firstWish>=0)launch(0,-155,false,false,firstWish);else launch(x,j===3?-170:t<6?-155+85*Math.sin(j*4.7):[-232,-66,55,-140][j%4],heart);
+ f.next=t+(j===0?2.05:t<6?.82:t<15?.62:2.45)
  }
  for(let s of f.shots)if(!s.pop&&t>=s.at){
  s.pop=true;
@@ -1395,7 +1491,7 @@ function pressWish(id){
 function releaseWish(id){
  if(mode!=='wish'||wish.phase!=='blow'||wish.owner!==id)return;
  if(performance.now()-wish.pressed>=2000){extinguish();return}
- wish.owner=null;wish.progress=0;notify('烛火还亮着。请连续按住两秒。')
+ wish.retry=elapsed+2.6;wish.owner=null;wish.progress=0;notify('烛火还亮着。请连续按住两秒。')
 }
 function cancelWish(){
  if(mode==='wish'&&wish.phase==='blow'){wish.owner=null;wish.progress=0}
@@ -1409,6 +1505,12 @@ holdKey.onkeyup=e=>releaseWish(e.code);
 holdKey.onblur=cancelWish;window.addEventListener('blur',cancelWish);
 function extinguish(){
  wish.owner=null;wish.progress=1;wish.phase='night';wish.start=elapsed;controls();notify('蜡烛已吹灭。')
+ if(ac&&enabled)try{
+ const n=ac.createBuffer(1,Math.floor(ac.sampleRate*.82),ac.sampleRate),d=n.getChannelData(0);
+ for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/d.length);
+ const src=ac.createBufferSource(),filter=ac.createBiquadFilter(),vol=ac.createGain();
+ filter.type='lowpass';filter.frequency.value=850;vol.gain.value=.12;src.buffer=n;src.connect(filter);filter.connect(vol);vol.connect(ac.destination);src.start()
+ }catch{}
 }
 function tickWish(){
  let a=elapsed-wish.start;
@@ -1417,8 +1519,8 @@ function tickWish(){
  }else if(wish.phase==='blow'&&wish.owner!==null){
  wish.progress=Math.min(1,(performance.now()-wish.pressed)/2000);
  if(wish.progress===1)extinguish()
- }else if(wish.phase==='night'&&a>=3.8){
- wish.phase='done';controls();chime();notify('你的愿望已经交给星星保管啦。')
+ }else if(wish.phase==='night'&&a>=5.6){
+ wish.phase='done';controls();notify('你的愿望已经交给星星保管啦。')
  }
  if(wish.phase==='ready')melody()
 }
@@ -1501,7 +1603,7 @@ const letterKeys=letters.map(([name],i)=>{
  const el=document.createElement('button');el.className='letterKey';el.hidden=true;
  $('action').before(el);el.onclick=()=>{
  if(mode!=='post'||post.state!=='pick')return;
- if(firstWish<0){firstWish=i;$('cardImage').removeAttribute('src')}post.chosen=i;post.state='read';post.time=0;controls();chime();
+ post.chosen=i;post.state='read';post.time=0;controls();chime();
  notify(letters[i].slice(0,4).join(' '));action.focus({preventScroll:true})
  };return el
 });
@@ -1523,6 +1625,7 @@ function postButtons(){
 function sendPost(){
  if(post.state==='done'){enterPost();return}
  if(post.state!=='read')return;
+ firstWish=post.chosen;$('cardImage').removeAttribute('src');
  post.state='fly';post.time=0;controls();chime();notify('小猫正在把信装进邮袋。')
 }
 function tickPost(dt){
@@ -1547,9 +1650,9 @@ function enterLake(){
 }
 function burst(i){
  if(mode!=='lake'||lake.at[i]!==Infinity)return;
- let l=lake;l.at[i]=l.age;l.count++;checkpoint();orbs[i].hidden=true;
+ let l=lake;l.at[i]=l.age;l.count++;l.streak=l.age-l.last<.88?l.streak+1:1;l.last=l.age;if(l.count===10)lastGift=pairs[i][1];checkpoint();orbs[i].hidden=true;
  notify(pairs[i][0]+'变成了'+pairs[i][1]+'，还剩'+(10-l.count)+'个烦恼。');
- if(!ac&&enabled)chime();else ping(l.count);
+ if(!ac&&enabled)chime();else ping(Math.min(7,l.streak));
  if(l.count===10)l.done=l.age;
 }
 function drift(dt){
@@ -1592,7 +1695,7 @@ function ping(n){
 }
 function advance(dt){
  let g=garden;
- g.time+=dt;g.drift=(g.drift||0)+dt*(g.time-g.wishAt<1.95?.22:1);
+ g.time+=dt;g.drift=(g.drift||0)+dt*(g.time-g.wishAt<1.75?0:1);
  if(g.phase==='finish'&&g.time-g.end>3.6){g.phase='done';controls()}
  if(!active())return;
  if(dir)g.target=Math.max(-148,Math.min(148,g.x+dir*440*dt));
@@ -1600,13 +1703,15 @@ function advance(dt){
  if(g.drift>=g.next){
  let x=g.serial?Math.random()*270-135:0;
  if(Math.abs(x-(g.oldX??1000))<50)x=x>0?x-89:x+89;
- g.oldX=x;g.flowers.push({x,at:g.time,born:g.drift,k:g.serial++});g.next=g.drift+.88
+ g.oldX=x;g.flowers.push({x,golden:g.serial%6===3,at:g.time,born:g.drift,k:g.serial++});g.next=g.drift+.77
  }
  g.sparks=g.sparks.filter(p=>g.time-p.at<.65);
  g.flowers=g.flowers.filter(f=>{
  let a=g.drift-f.born;f.y=-242+a*178;f.pos=f.x+13*Math.sin(a*2.65+f.k);
+ if((f.golden||g.time<g.magnet)&&f.y>51)f.pos+=(g.x-f.pos)*Math.min(1,(f.y-51)/119);
  if(active()&&f.y>=143&&f.y<=241&&Math.abs(f.pos-g.x)<60){
  g.score++;checkpoint();g.hit=g.time;g.sparks.push({x:f.pos,y:f.y,at:g.time});
+ if(f.golden){g.magnet=g.time+4.3;g.hitGold=g.time}
  if(wishes[g.score]){g.wish=wishes[g.score];g.wishAt=g.time;chime()}else ping(g.score);
  notify(g.score+' / 28 '+(wishes[g.score]||''));
  if(g.score===28){g.phase='finish';g.end=g.time;dir=0;controls()}
@@ -1635,6 +1740,7 @@ function choices(){
  }else place(action,W/2,y+337*u,174*u,49*u,step===5?'一起出发':'进入花园')
 }
 function page(n){
+ if(n===5)petted=true;if(n===6&&step===4)petted=false;
  step=n;changed=elapsed;
  if(!n){mode='room';entered=elapsed;woke=Infinity;music.pause();nextNote=elapsed;chime()}
  if(n===1)woke=elapsed;
@@ -1664,7 +1770,7 @@ function controls(){
  tap.style.top=(cover?H*.296+124*u:H*.46+14*u)+'px';
  tap.style.width=Math.max(175,(cover?173:225)*u)+'px';
  tap.style.height=Math.max(52,(cover?52:184)*u)+'px';
- $('skip').hidden=mode!=='movie';$('again').hidden=mode!=='end'&&mode!=='mail';choices();checkpoint();
+ $('skip').hidden=mode!=='movie';$('again').hidden=mode!=='end'&&mode!=='mail';choices();extras();checkpoint();
 }
 function notify(text){live.textContent=text}
 function renderSound(){
@@ -1689,7 +1795,7 @@ function chime(){
  osc.connect(g);g.connect(ac.destination);osc.start(start);osc.stop(start+2);
  });}catch{}
 }
-function start(){stopBirthday();dir=0;firstWish=-1;cake=null;$('cardImage').removeAttribute('src');
+function start(){stopBirthday();dir=0;firstWish=-1;petted=null;lastGift='';cake=null;$('cardImage').removeAttribute('src');
  mode='movie';t=0;opened=0;last=performance.now();controls();
  try{music.currentTime=0}catch{}audioPlay();notify('23点59分57秒，倒计时开始。');draw()
 }
@@ -1720,7 +1826,7 @@ tap.onclick=()=>{
 };
 $('skip').onclick=()=>{if(mode!=='movie')return;t=19.55;mail();audioPlay();draw()};
 $('again').onclick=()=>menu('pause');
-sound.onclick=()=>{enabled=!enabled;renderSound();if(mode==='wish'&&wish.phase==='count'){playBirthday(elapsed-wish.start);if(!enabled&&ac)ac.suspend().catch(()=>{});return}if(enabled){if(ac)ac.resume().catch(()=>{});if(music.paused)audioPlay()}else if(ac)ac.suspend().catch(()=>{})};
+sound.onclick=()=>{enabled=!enabled;checkpoint();renderSound();if(mode==='wish'&&wish.phase==='count'){playBirthday(elapsed-wish.start);if(!enabled&&ac)ac.suspend().catch(()=>{});return}if(enabled){if(ac)ac.resume().catch(()=>{});if(music.paused)audioPlay()}else if(ac)ac.suspend().catch(()=>{})};
 function resume(){
  if(!ready)return;cancelAnimationFrame(frame);
  if(document.hidden){checkpoint();cancelWish();music.pause();if(ac)ac.suspend().catch(()=>{});return}
