@@ -351,15 +351,19 @@ function paintGarden(){
  c.fillStyle=grad(-h,h*2,'#090d2bc9','#19113300','#19113300','#15103000','#100e2bc9');c.fillRect(-w,-h,w*2,h*2);
  c=saved
 }
-const constellation=[];
-for(let i=0;i<104;i++){
- let t=i/104,x,y;
- if(t<.43){let a=Math.PI+t/.43*Math.PI*1.17;x=-52+34*Math.cos(a);y=-24+31*Math.sin(a)}
- else if(t<.78){let q=(t-.43)/.35;x=-22.73-63*q;y=-8.2+60*q}
- else{x=-85.73+69*(t-.78)/.22;y=51.8}
- constellation.push([x,y]);
- let a=t*tau;
- constellation.push([51+32*Math.sin(a*2)*(1-.1*Math.cos(a)),-54*Math.cos(a)])
+// Sample the greeting once so the fireworks converge on the actual strokes.
+const skyGreeting=[['妮妮姐',-147,39,45],['生日快乐！',-88,35,38]];
+let constellation;
+function greetingStars(){
+ const mask=document.createElement('canvas');mask.width=240;mask.height=136;
+ const pen=mask.getContext('2d');pen.textAlign='center';pen.textBaseline='middle';
+ for(const [str,y,size,step] of skyGreeting){
+ pen.font='bold '+size+'px Story, "Songti SC", SimSun, serif';
+ Array.from(str).forEach((ch,i)=>pen.fillText(ch,120+(i-(str.length-1)/2)*step+(str.length===5?8:0),y+184))
+ }
+ const data=pen.getImageData(0,0,240,136).data,points=[];
+ for(let y=0;y<136;y+=2)for(let x=0;x<240;x+=2)if(data[(y*240+x)*4+3]>90)points.push([x-120,y-184]);
+ return points
 }
 function lastView(now,card=false){
  const e=card?{state:'souvenir',time:6}:ending,st=e.state,a=e.time,h=H/2/u,w=X/u;
@@ -509,29 +513,38 @@ if(f.solo!=null)gather*=1-box(0,.38,2.5,3.4,f.show-f.solo)
  }
  c.globalCompositeOperation='source-over';
  if(gather>0){
- aura(0,-154,204,'#080f39df');
+ if(!constellation)constellation=greetingStars();
+ group(gather,()=>{
+ aura(0,-117,215,'#060e32f5');
+ let settled=go(7.95,8.78,t);
+ group(settled,()=>{
+ c.textAlign='center';c.textBaseline='middle';c.shadowColor='#fc982b';c.shadowBlur=8*u;
+ for(const [str,y,size,step] of skyGreeting){
+ c.font='bold '+size+'px Story, "Songti SC", SimSun, serif';
+ c.fillStyle=grad(y-size/2,size,'#fff8d8','#ffe6a1','#ffc261');
+ Array.from(str).forEach((ch,i)=>c.fillText(ch,(i-(str.length-1)/2)*step+(str.length===5?8:0),y))
+ }
+ });
  for(let i=0;i<constellation.length;i++){
  let [dx,dy]=constellation[i],a=i*2.4,v=go(5.25+.72*(i%9)/9,8.1+.55*Math.sin(i)**2,t);
- let x=dx*v+(1-v)*221*Math.cos(a+v*1.7),y=-152+dy*v+(1-v)*273*Math.sin(a+v*1.7);
- let l=.63+.34*Math.sin(now*3+i*71);
- group(gather,()=>{if(i%4<2)aura(x,y,10,'#ffad28b0');oval(x,y,1.9+l,gold);oval(x,y,1.5,iv);
- if(i%7===0)star(x,y,4+l*4,iv);
- oval(x+Math.cos(a)*6,y+Math.sin(a)*6,1.15*l,'#fff3ac')})
+ let x=dx*v+(1-v)*221*Math.cos(a+v*1.7),y=dy*v+(1-v)*(-117+259*Math.sin(a+v*1.7));
+ let l=.5+.5*Math.sin(now*3+i*71);
+ if(i%23===0){aura(x,y,7,'#ffb33996');star(x,y,1+2.3*l,iv)}
+ else if(settled<1||i%5===0)oval(x,y,(1.45-.77*settled)*(.6+.4*l),i%3?iv:gold)
  }
+ })
  }
  group(greet,()=>{
- aura(0,6,137,'#03081ddb');
- caption('妮妮姐',-29,30,iv,5);caption('生日快乐！',27,34,gold,2);
- for(let j of [-1,1]){star(j*87,-30,6,gold);star(j*105,-30,3,iv)}
+ for(let j of [-1,1]){star(j*91,-149,6,gold);star(j*107,-149,3,iv)}
  for(let i=0;i<28;i++){
- if(f.solo!=null&&f.show-f.solo<3.3)continue;let a=heartAngles[i],x=139*Math.sin(a)**3,y=-171+6.6*(-13*Math.cos(a)+5*Math.cos(2*a)+2*Math.cos(3*a)+Math.cos(4*a));
+ if(f.solo!=null&&f.show-f.solo<3.3)continue;let a=heartAngles[i],x=158*Math.sin(a)**3,y=-129+10.5*(-13*Math.cos(a)+5*Math.cos(2*a)+2*Math.cos(3*a)+Math.cos(4*a));
  let r=4.6+2.3*Math.cos(3*t+i);
  aura(x,y,13,'#ffbb5577');star(x,y,r,gold)
  }
  for(let i=0;i<58;i++){
  let v=((t-8.7)*(.082+.013*(i%4))+.618*i)%1;
  let x=w*.98*Math.sin(i*413)+19*Math.sin(v*8+i),y=h*(2.2*v-1.1);
- if(Math.abs(x)<146&&y>-225&&y<65)continue;
+ if(Math.abs(x)<146&&y>-265&&y<130)continue;
  group(Math.sin(v*PI)*.91,()=>{c.translate(x,y);c.rotate(v*9+i);c.scale(.38+.62*Math.abs(Math.sin(i+v*7)),1);
  path('M0 7 Q-9 2 -4 -6 Q6 -8 4 1Z',grad(-7,14,'#ffe9cd','#ff789b'))})
  }
@@ -1276,7 +1289,7 @@ function portrait(kind,m){
  lake={age:6,count:10,done:0,phase:'ticket',at:pairs.map(()=>-5),pos:[]};
  garden={phase:'finish',time:6,end:0,score:28,x:0,flowers:[],sparks:[],hit:-1,wishAt:-5};
  festival={show:19,age:19,shots:[],serial:0,clean:true,cleanAt:-8};
- if(kind==='festival'){launch(0,-154,false,true,Math.max(0,firstWish));festival.shots[0].at-=1.68;festival.solo=17.5}
+ if(kind==='festival'){launch(0,-154,false,true,Math.max(0,firstWish));festival.shots[0].at-=1.68;festival.solo=12}
  let sheet=document.createElement('canvas');sheet.width=780;sheet.height=1508;
  theater(sheet.getContext('2d'),pic,780,1508)(6,0,kind);
  if(['cake','lake','garden'].includes(kind)){
