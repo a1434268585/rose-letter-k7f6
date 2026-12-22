@@ -145,6 +145,12 @@ nav{z-index:4;gap:6px}
 .orb{touch-action:none}
 #returnSky{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:11;font:14px system-ui;color:#fff2d6;min-height:44px;padding:0 14px;border:1px solid #ffe0a980;background:#071533c9;border-radius:30px}
 
+#unseal{position:absolute;z-index:3;left:50%;transform:translate(-50%,-50%);min-height:44px;padding:0 24px;white-space:nowrap;border:1px solid #ffe1a2;border-radius:32px;color:#653b20;background:linear-gradient(#fff7da,#ffdb93);box-shadow:0 4px 20px #05132c73;font:16px Story,serif;letter-spacing:2px;touch-action:manipulation}
+#unseal:active{filter:brightness(.94)}
+#tap.envelope{z-index:2;touch-action:none}
+#action.paperBackup{z-index:3;display:grid;align-content:center;gap:14px;background:#fff2d4;color:#703e32;border:4px double #dbac76;font:16px/1.7 Story,serif;white-space:pre-line;box-shadow:0 10px 32px #00123388,0 0 0 150vmax #03122af5}
+#action.paperBackup strong{color:#a23c30;font-size:19px}
+#action.paperBackup span{border-radius:28px;background:#ffdb93;padding:7px 16px;justify-self:center}
 </style>
 </head>
 <body>
@@ -189,7 +195,7 @@ nav{z-index:4;gap:6px}
 <div id="readHint" hidden>向上滑动，继续读信 ↑</div>
 <span hidden id="driftPetal"></span>
 <section id="extras" role="dialog" aria-modal="true" aria-labelledby="extraTitle" hidden><div><h2 id="extraTitle"></h2><div id="extraBody"></div><button id="closeExtra">收好啦</button></div></section>
-<button hidden id="action"></button><button hidden id="petCat"></button><button id="tap" hidden aria-label="轻触开启"></button>
+<button hidden id="action"></button><button hidden id="petCat"></button><button id="tap" hidden aria-label="轻触开启"></button><button id="unseal" hidden>✦　拆开信封　✦</button>
 <div id="shelf" hidden></div><span id="gift" hidden></span>
 <nav hidden id="bar" aria-label="播放控制">
 <button id="pure" hidden>纯净观赏</button>
@@ -1546,7 +1552,7 @@ if(twinkle){let a=now-twinkle.at;if(a<.9)group(1-a/.9,()=>{for(let i=0;i<9;i++)s
    });
    let m=go(16.12,18.52,t);
    group(m*(1-go(1.36,1.86,k)),()=>{c.translate(X,H*.46);c.rotate((1-m)*-.36);c.scale(.56+.44*m,.56+.44*m);c.translate(-X,H*(-.46+.13*(1-m)));mail(now,k)});
-   if(!video)group(go(17.95,18.52,t)*(1-a),()=>{let y=H*.46+81*u;title('点击拆开',y,16,iv,3.1);bars(y,55)});
+
    if(k>1.37){
     let g=go(1.37,2.12,k);
     group(g,()=>{
@@ -1928,7 +1934,7 @@ lake.streak=d.streak||0;lake.grace=true;
  }finally{restoring=false;controls();draw();last=performance.now()}
 }
 function hideMenu(){
- menuOpen=false;$('gameMenu').hidden=true;last=performance.now();
+ menuOpen=false;$('gameMenu').hidden=true;last=performance.now();armEnvelope();watchLetter();
  if(enabled&&ac)resumeContext();
  if(mode==='movie'||mode==='mail'||mode==='opening'||mode==='end')audioPlay()
 }
@@ -2733,7 +2739,37 @@ if(mode==='garden'&&garden.time<garden.ribbon)pluck([79,83,86,88,91,88,86,83][j]
 
 
 
+let autoMailTimer, fallbackPaper=false;
+function syncEnvelope(){
+ const waiting=mode==='mail';
+ const button=$('unseal');
+ button.hidden=!waiting;
+ button.style.top=(H*.46+92*u)+'px';
+ tap.classList.toggle('envelope',waiting);
+ if(!waiting)clearTimeout(autoMailTimer);
+ if(mode!=='end'&&fallbackPaper){
+  action.textContent='';action.classList.remove('paperBackup');fallbackPaper=false
+ }
+}
+function armEnvelope(){
+ clearTimeout(autoMailTimer);
+ if(!canOpenMail()||menuOpen||document.hidden)return;
+ autoMailTimer=setTimeout(()=>{
+  if(!canOpenMail()||menuOpen||document.hidden)return;
+  handleTap()
+ },mode==='mail'?4000:5700)
+}
+function paperBackup(){
+ if(mode!=='opening'&&mode!=='end')return;
+ clearTimeout(letterTimer);mode='end';t=Math.max(t,opened+2.81);
+ fallbackPaper=true;
+ tap.hidden=true;$('unseal').hidden=true;
+ action.classList.add('paperBackup');
+ action.innerHTML='<strong>妮妮姐，生日快乐！</strong>28 岁的第一封信，<br>我想让你在零点就收到。<span>去找小猫</span>';
+ place(action,W/2,H*.40,Math.min(W-24,322*u),Math.max(215,280*u),'去找小猫')
+}
 function controls(){
+ syncEnvelope();
 if(ac&&enabled)try{stageBus()}catch{}
  tap.hidden=mode!=='cover'&&!canOpenMail();
  let cover=mode==='cover';
@@ -2853,7 +2889,7 @@ pats=[];blueRose=perfect=souvenirStar=false;
 }
 function mail(){
 setSpeed(1);try{meow()}catch{}
- mode='mail';controls();notify('妮妮姐，有一份专属于你的惊喜正在等待签收。点击拆开。')
+ mode='mail';armEnvelope();controls();notify('妮妮姐，有一份专属于你的惊喜正在等待签收。点击拆开。')
 }
 function draw(){
  if(!render)return;
@@ -2878,13 +2914,15 @@ function animate(now){
  if(enabled&&bg&&ac&&prev<3&&t>=3)try{strings([43,55,62],ac.currentTime,4.2,.006);if(!introBus)theme(0,.27,.022)}catch{}
 
 if(prev<3&&t>=3)notify('零点到了。世界上有一个特别的人，又迎来了属于她的新一岁。');
- if(t>=18.52)mail();else if(canOpenMail()&&tap.hidden)tap.hidden=false
+ if(t>=18.52)mail();else if(canOpenMail()&&tap.hidden){tap.hidden=false;armEnvelope()}
  }
  if(mode==='opening'&&t-opened>=catButtonAt){
- clearTimeout(letterTimer);mode='end';controls();notify('妮妮姐，生日快乐！28 岁的第一封信，我想让你在零点就收到。去找小猫。')
+ mode='end';controls();notify('妮妮姐，生日快乐！28 岁的第一封信，我想让你在零点就收到。去找小猫。')
  }
  }
- draw();frame=requestAnimationFrame(animate)
+ try{draw()}catch(err){if(mode!=='opening'&&mode!=='end')throw err;paperBackup();return}
+ if(mode==='end'&&t-opened>=2.8)clearTimeout(letterTimer);
+ frame=requestAnimationFrame(animate)
 }
 let letterTimer;
 function watchLetter(){
@@ -2892,10 +2930,10 @@ function watchLetter(){
  if(mode!=='opening'||document.hidden)return;
  const token=opened;
  letterTimer=setTimeout(()=>{
-   if(mode!=='opening'||opened!==token||document.hidden||menuOpen)return;
+   if((mode!=='opening'&&mode!=='end')||opened!==token||document.hidden||menuOpen)return;
    // Some embedded browsers stop delivering frames after a touch or app switch.
    t=Math.max(t,opened+2.81);
-   mode='end';controls();draw();resume()
+   paperBackup()
  },3000)
 }
 function handleTap(){
@@ -2904,14 +2942,15 @@ function handleTap(){
  else if(canOpenMail()){
    const early=mode==='movie';
    t=Math.max(t,18.52);mode='opening';opened=t;last=performance.now();
-   watchLetter();controls();draw();unlock();
+   watchLetter();try{controls();draw()}catch(err){paperBackup();return}unlock();
    try{if(early){setSpeed(1);audioPlay()}rustle()}catch{}
    try{theme(0,.235,.054)}catch{}
  }
 };
 function goToCat(){
  if(mode!=='end'||menuOpen||document.hidden||!ready)return;
- page(0)
+ clearTimeout(letterTimer);const restart=fallbackPaper;
+ page(0);if(restart)resume()
 }
 action.addEventListener('touchend',e=>{
  if(mode!=='end'||menuOpen||e.changedTouches.length!==1||e.touches.length)return;
@@ -2923,7 +2962,7 @@ action.addEventListener('touchend',e=>{
 // Accept the first contact even when a WebView drops touchend or click.
 function letterContact(e){
  if(!ready||menuOpen||!canOpenMail()||document.hidden||!$('extras').hidden)return;
- if(e.target!==tap&&e.target!==canvas&&e.target!==sceneRoot)return;
+ if(e.target!==tap&&e.target!==canvas&&e.target!==sceneRoot&&e.target!==$('unseal'))return;
  if(e.isPrimary===false||e.button>0||(e.touches&&e.touches.length!==1))return;
  const point=e.touches?e.touches[0]:e,r=canvas.getBoundingClientRect();
  const x=point.clientX-r.left-W/2,y=point.clientY-r.top-H*.46;
@@ -2933,6 +2972,7 @@ function letterContact(e){
 }
 for(const type of ['pointerdown','touchstart','click'])
  window.addEventListener(type,letterContact,{capture:true,passive:true});
+$('unseal').onclick=()=>{if(mode==='mail')handleTap()};
 tap.onclick=handleTap;
 tap.addEventListener('touchend',e=>{
  if(e.changedTouches.length!==1||e.touches.length)return;
@@ -2945,7 +2985,7 @@ $('skip').onclick=()=>{if(mode!=='movie')return;t=19.55;mail();audioPlay();draw(
 $('again').onclick=()=>menu('pause');
 sound.onclick=()=>{enabled=!enabled;if(enabled&&!bg&&!fx){bg=fx=true;channels();try{localStorage.removeItem('nini.mix3')}catch{}}checkpoint();renderSound();if(mode==='wish'&&wish.phase==='count'){if(bg)playBirthday(elapsed-wish.start);if(!enabled&&ac)ac.suspend().catch(()=>{});return}if(enabled){unlock();if(openingMusic())retryIntro();else if(music.paused)audioPlay()}else{endBackup();music.pause();if(ac)ac.suspend().catch(()=>{})}};
 function resume(){
- if(!ready)return;cancelAnimationFrame(frame);watchLetter();
+ if(!ready)return;cancelAnimationFrame(frame);watchLetter();armEnvelope();
  if(document.hidden){endBackup();stopSample();checkpoint();cancelWish();music.pause();if(ac)ac.suspend().catch(()=>{});return}
  last=performance.now();frame=requestAnimationFrame(animate);if(menuOpen)return;if(enabled&&ac)resumeContext();if(openingMusic())retryIntro();else if(mode!=='cover')audioPlay()
 }
