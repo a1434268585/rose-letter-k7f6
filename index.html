@@ -138,6 +138,12 @@ nav{z-index:4;gap:6px}
 #extraBody .awards span{font-size:14px;min-width:72px}
 #extraBody .awards b{font-size:33px;line-height:48px;color:#d18926}
 #extraBody .pawSign{display:block;text-align:right;font:italic 22px italicFont,serif;color:#ffdc9c;padding:16px}
+
+#paper{bottom:calc(53px + env(safe-area-inset-bottom,0px))}
+#readHint{bottom:calc(11px + env(safe-area-inset-bottom,0px));background:#131d39;color:#ffedbf;border:1px solid #ffdb8766;font:14px/20px system-ui;padding:5px 14px}
+.orb{touch-action:none}
+#returnSky{position:absolute;right:12px;top:calc(10px + env(safe-area-inset-top,0px));z-index:11;font:14px system-ui;color:#fff2d6;min-height:44px;padding:0 14px;border:1px solid #ffe0a980;background:#071533c9;border-radius:30px}
+
 </style>
 </head>
 <body>
@@ -169,6 +175,7 @@ nav{z-index:4;gap:6px}
 <div id="live" aria-live="polite"></div>
 <button id="roses" class="letterKey" hidden aria-label="回看六句祝福"></button>
 <button id="paw" class="letterKey" hidden aria-label="摸摸小猫"></button>
+<button id="returnSky" hidden>显示按钮</button>
 <div id="readHint" hidden>向上滑动，继续读信 ↑</div>
 <span hidden id="driftPetal"></span>
 <section id="extras" role="dialog" aria-modal="true" aria-labelledby="extraTitle" hidden><div><h2 id="extraTitle"></h2><div id="extraBody"></div><button id="closeExtra">收好啦</button></div></section>
@@ -305,17 +312,19 @@ function clock(t){
 function path(d,col,edge,l=1){let p=new Path2D(d);c.fillStyle=col;c.fill(p);if(edge){c.strokeStyle=edge;c.lineWidth=l;c.stroke(p)}}
  function kitten(now,step,sleep,pet,wake,stretch,spin){const age=elapsed-changed;// Tail, body, silk bow and paws
 let play=mode==='room'&&step>=4&&!menuOpen,patAge=play?elapsed-affection.at:10,pat=box(0,.12,.63,1.1,patAge),idle=play?go(4,5,elapsed-Math.max(changed,affection.at))*Math.sin(now*1.5)*.19:0;
- if(pat&&affection.part==='head')pet=true;
+ let shy=play&&affection.repeat>1&&affection.part==='ear'?pat:0;
+ if(pat&&affection.part==='head'||shy)pet=true;
+ if(play)stretch+=.65*box(0,.55,.91,1.6,(elapsed-Math.max(affection.at,changed))%13-8);
  c.save();c.translate(0,113-30*Math.sin(spin/2));
  c.scale(.68+.32*Math.abs(Math.cos(spin)),1);
  let fur=grad(-125,138,'#fffdf1','#fff0d9','#ce9483');
  group(1,()=>{c.translate(48,0);c.rotate(.17*Math.sin(now*2));path('M-14 -34 Q39 -12 61 -40 C97 -98 128 -30 83 -8 Q37 16 -14 -8Z',fur,'#fbd098',2)});
  oval(0,-24-wake*12,81-18*wake,fur,42+22*wake);
- const head=-62-52*wake+18*stretch+2*Math.sin(now*2);
+ const head=-62+shy*9+(pat&&affection.part==='bow'?pat*12:0)-52*wake+18*stretch+2*Math.sin(now*2);
  c.save();c.translate(0,head);c.rotate(idle+(pat&&affection.part==='bow'?pat*.21:0)+(sleep?-.135:pet?.15*Math.sin(age*5):.04*Math.sin(now*2)));
  let face=Math.cos(spin);
  for(let j of [-1,1])group(1,()=>{
- c.scale(j,1);c.rotate((pat&&affection.part==='ear'&&j===affection.side?.21*pat*Math.sin(patAge*23):0)+.032*Math.sin(3*now+j));
+ c.scale(j,1);c.rotate((pat&&affection.part==='ear'&&j===affection.side?(.21+.13*shy)*pat*Math.sin(patAge*23):0)+.032*Math.sin(3*now+j));
  path('M20 -45 Q65 -94 69 -74 Q79 -40 65 -3Z',fur,'#ffd295',2);
  path('M32 -44 Q63 -79 64 -68 L62 -13Z',grad(-67,44,'#db7777','#ffd3bc'))
  });
@@ -324,7 +333,7 @@ let play=mode==='room'&&step>=4&&!menuOpen,patAge=play?elapsed-affection.at:10,p
  for(let i=0;i<72;i++){let a=i*tau/72;group(.42,()=>{c.translate(72*Math.cos(a),58*Math.sin(a));c.rotate(a);poly([[-5,-4],[3+2*Math.sin(i*56),1],[-6,3]],'#fff2dc')})}
  for(let j of [-1,1])group(1,()=>{c.scale(j,1);for(let i=0;i<6;i++)path('M'+(36+4*i)+' -44 l'+(3+i*.3)+' -'+(7+i%3*3)+' l2 11','#ffeeda')});
  path('M-18 -49 Q-10 -68 9 -62 Q1 -59 0 -55 Q10 -63 20 -58 Q8 -54 7 -45',f);
- 
+
  for(let j of [-1,1])group(1,()=>{c.scale(j,1);
  path('M63 -18 L80 1 L72 0 L82 13 L72 12 L75 23 Q61 43 35 46Z',f);
  });
@@ -350,7 +359,11 @@ if(pat&&affection.part==='bow')c.rotate(.35*pat*Math.sin(patAge*11))
  for(let j of [-1,1])group(1,()=>{c.scale(j,1);path('M0 1 L16 26 L23 18 L32 18 L11 -3Z','#9b1935');path('M0 0 Q38 -36 31 8 Q28 19 0 4',grad(-17,32,'#ff6860','#bd1631','#740c2b'),'#ff9674')});
  oval(0,1,10,'#ffcb61');star(0,1,7,'#fffadc')});
  for(let j of [-1,1])oval(j*(29+20*stretch),1+9*stretch,21,grad(-13,28,'#fffef5','#f4c7ac'),14);
-if(play&&affection.n>=3&&pat>0)for(let j of [-1,1])group(pat,()=>{
+if(pat&&affection.part==='bow')group(pat,()=>{
+ for(let j of [-1,1])oval(j*(37-10*pat),-40*pat,15,iv,11,j*.55);
+ star(0,-53,8+pat*4,gold)
+});
+if(play&&(shy||affection.n>=3&&affection.part==='head')&&pat>0)for(let j of [-1,1])group(pat,()=>{
  c.translate(j*(37-7*pat),-108*pat);c.rotate(j*.23);oval(0,21,18,fur,39);oval(0,0,22,iv,19);for(let k=-1;k<=1;k++)oval(k*10,-7,4,'#ffb9ad',5);oval(0,5,9,'#f6a197',6)})
  c.restore();
  }
@@ -482,7 +495,7 @@ function lastView(now,card=false){
  c.fillStyle='rgba(0,0,5,'+(st==='wait'?go(0,.8,a):1-go(0,1.3,a))+')';c.fillRect(-w,-h,2*w,2*h)
  }
  if(st==='wait'){
- for(let i=0;i<5;i++)group(go(1.11+i*.49,1.46+i*.49,a),()=>{c.translate((i-2)*46,62-i*36+(i%2?13:-8));c.rotate(.72);glowAt(0,0,33,'#ffc77a77');oval(0,3,9,gold,7);for(let j=-1;j<=1;j++)oval(j*8,-8+3*Math.abs(j),3.1,iv,4)});
+ for(let i=0;i<5;i++)group(go(1.95+i*.49,2.3+i*.49,a),()=>{c.translate((i-2)*46,62-i*36+(i%2?13:-8));c.rotate(.72);glowAt(0,0,33,'#ffc77a77');oval(0,3,9,gold,7);for(let j=-1;j<=1;j++)oval(j*8,-8+3*Math.abs(j),3.1,iv,4)});
  }
  if(goodbye){
  let q=go(0,.83,a),wave=go(4.3,5.4,a);
@@ -497,14 +510,14 @@ function lastView(now,card=false){
  c.save();c.translate(0,h+135-(h+66)*q-14*Math.sin(PI*q)+3*Math.sin(now*2));
  glowAt(0,0,221,'#ffc27b42');kitten(now,wave>.4?6:1,false,false,1,0,0);
  group(wave,()=>{c.translate(63,50);c.rotate(.26+.33*Math.sin(now*5));oval(0,-22,21,'#ffefdd',44);
- oval(0,-63,26,'#fff5e8',26);oval(0,-56,11,'#e9908e',9);
+ oval(0,-63,26,'#fff5e8',26);oval(0,-56,11,'#e9908e',9);if(st==='done'&&!noteFound){let r=(now*.66)%1;group(.7*(1-r),()=>{c.beginPath();c.arc(0,-62,24+r*16,0,tau);line(gold,2)})}
  for(let j of [-1,0,1])oval(j*12,-71+Math.abs(j)*5,4.6,'#ed9c99',5.8)});
  c.restore();
  for(let i=0;i<28;i++){let v=(now*.132+i*.618)%1,x=175*Math.sin(i*63+.7*v);group(q*Math.sin(v*PI),()=>star(x,273-v*333,2+i%5,gold))}
  group(go(5,6,a),()=>txt('妮妮姐，生日快乐！',226,19,gold,1))
  if(st==='done'){
  const n=e.touches||0;
- txt(n?'♥ '.repeat(n)+'♡ '.repeat(3-n):'轻轻摸摸我吧  ♡',260,16,iv);
+ txt(n?'♥ '.repeat(n)+'♡ '.repeat(3-n):'摸摸我的爪子  ♡ ♡ ♡',260,16,iv);
  group(1-go(0,.72,now-(e.pat??-10)),()=>{txt('♥',-44-58*(now-e.pat),32,'#ff9ba5')})
  }
  }
@@ -615,7 +628,10 @@ if(f.solo!=null)gather*=1-box(0,.38,2.5,3.4,f.show-f.solo)
  caption('轻点夜空，再放一束烟花',h-39,15,iv,1)
  });
  group(go(11,12.8,t),()=>{caption('希望以后每一年的今天，',89,16,iv);caption('你都能像此刻一样开心。',118,16,iv)});
- if(f.clean)group(1-go(1.65,2.65,now-f.cleanAt),()=>caption('轻点放烟花 · 长按恢复按钮',h-50,14));
+ if(f.clean)group(1-go(4,5,now-f.cleanAt),()=>{
+ c.fillStyle='#09162bd9';c.beginPath();c.roundRect(-140,h-83,280,40,20);c.fill();
+ caption('轻点放烟花 · 长按恢复按钮',h-63,15)
+});
  c.restore();if(f.done&&!f.clean)group(1,()=>{c.translate(-85*u,0);button(H/2+325*u,'重温第八幕');c.translate(170*u,0);button(H/2+325*u,'收下最后的信')})
 }
 function wishView(now){
@@ -756,10 +772,14 @@ function cakeView(now,terrace=false){
  panel(-124,-301,248,56,19,grad(-301,56,'#824035','#461c29'),'#f2be72',2);for(let j of [-1,1])star(105*j,-273,5,gold);txt('蛋糕工坊',-273,29,iv,3);
  for(let i=0;i<7;i++)star((i-3)*23,-235,6,i<=k?gold:'#ffffff56');
  txt(k===7?'妮妮姐，生日快乐！':steps[k]+(counts[k]>1?'  '+b.n+' / '+counts[k]:''),-196,19,gold);
- }oval(0,136,148,'#2d10244f',27);oval(0,140,86,'#c98254',14);oval(0,136,86,'#fff0b9',14);panel(-27,106,54,30,4,'#edbc96');
+  }
+ c.save();
+ if(!terrace&&k===7&&last>=0&&last<1.18){let z=1+.048*box(0,.42,.6,1.18,last);c.scale(z,z)}
+ oval(0,136,148,'#2d10244f',27);oval(0,140,86,'#c98254',14);oval(0,136,86,'#fff0b9',14);panel(-27,106,54,30,4,'#edbc96');
  oval(0,99,154,'#a45c49',45);oval(0,93,154,'#ffe8bd',46);oval(0,90,147,'#fdf1e5',42);line('#edb15d',2);
  group(1,()=>{let f=go(0,.32,now-b.preview);c.translate(0,-8*(1-f));sponge(b.flavor)});
  let frosted=0;for(let i=0;i<3;i++)frosted+=go(0,.39,age(1,i))/3;
+ if(k===1&&b.drag?.dist>9&&Math.abs(b.drag.y)<130)frosted=Math.max(frosted,(b.n+Math.min(1,b.drag.dist/96))/3);
  if(frosted>0)group(1,()=>{
  c.beginPath();c.rect(-140,-88,280*frosted,235);c.clip();
  const palette=[['#ffffef','#ffeabf','#fff9db','#eeb675'],['#fff8ea','#ffccce','#fff2dd','#e3929c'],['#a06141','#6c352d','#965039','#3e1924']][b.flavor];
@@ -812,12 +832,17 @@ function cakeView(now,terrace=false){
   pearl(0,0,9,true);pearl(0,-1,6)
  });
  });
- if(k===1&&frosted>0&&frosted<.999)group(1,()=>{c.translate(-140+280*frosted,0);c.rotate(.4);panel(-9,-78,18,122,7,'#ecaf78');panel(-18,-20,36,62,7,'#fff2df')});
+ if(k===1&&frosted>0&&frosted<.999)for(let j=0;j<9;j++){
+ const x=-139+frosted*278,y=-28+j*13;
+ oval(x+3*Math.sin(j*1.2+now*7),y,8,grad(y-8,16,'#fffde9','#ffd9bc'),9)
+ }
+
+if(k===1&&frosted>0&&frosted<.999)group(1,()=>{c.translate(-140+280*frosted,0);c.rotate(.4);panel(-9,-78,18,122,7,'#ecaf78');panel(-18,-20,36,62,7,'#fff2df')});
  for(let i=0;i<3;i++){
- let t=go(0,.49,age(2,i));if(t)berry([-84,84,0][i],[-40,-40,-12][i]-110*(1-t),t*1.08,[.27,-.27,0][i])
+ let t=go(0,.49,age(2,i));if(t)berry([-84,84,0][i],[-40,-40,-12][i]-110*(1-t)-9*box(.46,.57,.59,.74,age(2,i)),t*1.08,[.27,-.27,0][i])
  }
  for(let i=0;i<2;i++){
- let t=go(0,.45,age(3,i));if(t)rose((i?1:-1)*63,-9-96*(1-t),24*t,t*2+i,b.flavor===0?'gold':b.flavor===1);
+ let t=go(0,.45,age(3,i));if(t)rose((i?1:-1)*63,-9-96*(1-t),24*t*(1+.17*box(.32,.51,.57,.79,age(3,i))),t*2+i,b.flavor===0?'gold':b.flavor===1);
  let q=go(0,.52,age(5));if(q)digit(i?33:-33,-48-68*(1-q),i,q,b.lit[i]);
  if(k===6&&!b.lit[i]){let x=i?33:-33;halo(x,-125,24,'#ffc652cc');star(x,-125,8+2*Math.sin(now*4),iv)}
  }
@@ -827,7 +852,12 @@ function cakeView(now,terrace=false){
  if(i<6){x=[-103,-78,-43,43,78,103][i];y=[17,26,32,32,26,17][i];star(x,y-229*(1-q),q*(6+2*Math.sin(now*3+i)),gold)}
  else sugar(x,y-229*(1-q),q*.82,i)
  }
- if(terrace){c.restore();return}if(last<.76)group(1-go(.26,.76,last),()=>{for(let i=0;i<18;i++)star((119+38*last)*Math.cos(i*2.4),-14+(68+65*last)*Math.sin(i*2.4),3+i%5,gold)});
+ c.restore();if(!terrace&&k>1&&k<7&&b.n===0&&last<1.4)group(box(0,.16,.97,1.4,last),()=>{
+ const words=['','','奶油抹匀啦！','好香的草莓！','玫瑰开啦！','星星落下来了！','点亮它们吧！'];
+ panel(-85,120,170,38,18,'#361324ef','#ffd491');txt(words[k],139,16,iv)
+ });
+
+if(terrace){c.restore();return}if(last<.76)group(1-go(.26,.76,last),()=>{for(let i=0;i<18;i++)star((119+38*last)*Math.cos(i*2.4),-14+(68+65*last)*Math.sin(i*2.4),3+i%5,gold)});
  function tool(x,y){
  group(1,()=>{c.translate(x,y);
  if(k===1){oval(0,8,34,'#cd7350',17);oval(0,2,34,'#fff6d4',15);for(let i=-1;i<=1;i++)oval(i*12,-5+Math.abs(i)*6,13,'#fffdfa',17)}
@@ -969,7 +999,7 @@ function postView(now){
  if(read){
  panel(-w,-h,2*w,2*h,0,'#050b2355');
  group(go(0,.35,a),()=>{
- let t=go(0,.45,a);c.translate((chosen%2?82:-82)*(1-t),(-123+Math.floor(chosen/2)*87)*(1-t));c.scale(.34+.66*t,.34+.66*t);c.rotate(-.085*(1-t));
+ let t=go(0,.45,a);c.translate((chosen%2?82:-82)*(1-t),(-123+Math.floor(chosen/2)*87)*(1-t));c.scale(.34+.66*t,.12+.88*t);c.rotate(-.15*(1-t));if(t<1){c.shadowColor='#180e26';c.shadowBlur=18*(1-t)}
  let [name,b,d,e,light,dark,ink]=letters[chosen];
  panel(-166,-204,332,329,13,grad(-204,329,'#fff9e9','#ffefcf',light),'#ffcf8b',2);
  panel(-158,-196,316,313,9,'#00000000','#c68c59');
@@ -986,7 +1016,16 @@ function postView(now){
  txt('这么好的妮妮姐，',-161,19);
  txt('当然全部都值得拥有！',-127,19)
  });
- if(a>5.8)for(let i=0;i<48;i++){
+ if(a>2.26&&a<6.25)group(box(2.26,3.18,5.28,6.25,a),()=>{
+ const q=go(2.26,3.82,a);
+ for(let j=0;j<48;j++){let z=j*PI/24;
+ let x=76*(1-q)+87*q*Math.sin(z)**3,y=205*(1-q)+q*(2-5*(13*Math.cos(z)-5*Math.cos(2*z)-2*Math.cos(3*z)-Math.cos(4*z)));
+ star(x,y,2.6+Math.sin(j+4*a),j%2?gold:'#ffacb4')
+ }
+ for(let j=0;j<6;j++)emblem(j,76*(1-q)+(j%3-1)*35*q,205*(1-q)+(-18+30*Math.floor(j/3))*q,.43*q)
+ });
+
+if(a>5.8)for(let i=0;i<48;i++){
  let q=cl((a-5.8-i*.024)/1.4);
  group(Math.sin(q*PI),()=>{let x=76*(1-q)+q*174*Math.sin(i*24)+40*Math.sin(q*PI+i),y=194-q*(300+210*Math.sin(i*13)**2);halo(x,y,16,'#ffa32fcc');star(x,y,3+i%7,gold)})
  }
@@ -995,7 +1034,7 @@ function postView(now){
  });
  }
  c.restore();
- if(read)button(H/2+321*u,'收下这封信');if(state==='done')group(1,()=>{c.translate(-85*u,0);button(H/2+321*u,'再玩第五幕');c.translate(170*u,0);button(H/2+321*u,'去蛋糕工坊')})
+ if(fly&&post.repeat&&state==='fly')button(H/2+321*u,'直接收齐六封信',14);if(read)button(H/2+321*u,'收下这封信');if(state==='done')group(1,()=>{c.translate(-85*u,0);button(H/2+321*u,'再玩第五幕');c.translate(170*u,0);button(H/2+321*u,'去蛋糕工坊')})
 }
 function lakeView(now){
  const l=lake,a=l.age,end=a-l.done,win=go(1.75,2.5,end),w=X/u,h=H/2/u;
@@ -1036,12 +1075,12 @@ function lakeView(now){
  group(1,()=>{
  c.translate(0,298-16*box(0,.1,.14,.4,a-(l.last??-3))+3*Math.sin(now*1.8));c.rotate(.028*Math.sin(now));
  oval(0,29,97,'#0c123a99',7);
- group(1,()=>{c.scale(.44,.44);c.translate(0,-113);kitten(now,end>=0||l.count%3===0&&l.count?6:1,false,false,1,0,0)});
+ group(1,()=>{c.translate(0,-32*box(.84,1.14,1.17,1.52,end));c.scale(.44,.44);c.translate(0,-113);kitten(now,end>=0||l.count%3===0&&l.count?6:1,false,false,1,0,0)});
  path('M-98 -21 Q0 16 98 -21 L64 18 Q0 34 -64 18Z',grad(-22,55,'#fff6ce','#ffb26c','#9f5052'),'#ffe2a5',1.2);
  poly([[-98,-21],[-26,17],[0,-2]],'#ffda92');poly([[98,-21],[26,17],[0,-2]],'#f4b46e');
  star(0,9,9,iv)
  });
- words(l.count===10?'所有烦恼都变成星星啦！':'轻点泡泡，把烦恼变成星星',348,16,iv);
+ words(l.count===10?'所有烦恼都变成星星啦！':'轻点或划过泡泡，把烦恼变成星星',348,16,iv);
  for(let i=0;i<10;i++){
  let v=a-l.at[i],row=Math.floor(i/5),k=i%5,r=[46,39,42,43,41][k];
  let x=(k<3?(k-1)*115:(k-3.5)*115)+7*Math.sin(a*.82+i*34),y=-132+row*180+(k>=3?90:0)+6*Math.sin(a*1.14+2*i);
@@ -1064,7 +1103,15 @@ if(l.count===9&&v<0){let q=go(0,.48,a-l.last);x*=1-q;y=y*(1-q)-15*q;r*=1+.48*q;l
  }else{
  [x,y]=l.pos[i]||[x,y];
  let f=go(1.05,1.7,v),sx=x*(1-f)+(i-4.5)*18*f,sy=y*(1-f)-200*f;
- group(1-go(1.62,1.75,v),()=>{light(sx,sy,46,'#ffc652c9');star(sx,sy,18-12*f,gold);star(sx,sy,8-5*f,iv)});
+ if(i===l.finalOrb){
+ const z=go(.16,1.15,v);sx=x*(1-z)+55*Math.sin(z*PI);sy=y+(230-y)*z-45*Math.sin(z*PI);
+ light(sx,sy,60,'#ffc348a0')
+ }
+ if(v<.75)group(1-go(.05,.75,v),()=>{for(let j=0;j<2;j++){
+ c.beginPath();c.ellipse(x,y+19,26+v*83+j*13,9+v*24+j*4,0,0,tau);line(j?'#aadfff97':'#fff6ba',2-j*.8)
+ }});
+
+group(1-go(1.62,1.75,v),()=>{light(sx,sy,46,'#ffc652c9');star(sx,sy,18-12*f,gold);star(sx,sy,8-5*f,iv)});
  group(1-go(.78,1.26,v),()=>{c.translate(x,y+22-72*v);words(pairs[i][1],0,21,gold)});
  group(1-go(.24,.85,v),()=>{for(let j=0;j<14;j++){let d=(34+48*v)*(1+.23*Math.sin(j*76));star(x+d*Math.cos(j*2.4),y+d*Math.sin(j*2.4)+v*v*21,3+j%5,gold)}})
  if(v<.5){c.beginPath();c.arc(x,y,39+65*v,0,tau);line('rgba(255,232,162,'+(.65-1.3*v)+')',2)}
@@ -1106,6 +1153,7 @@ function gardenView(now){
  let g=garden,a=g.time-g.end,finish=a>=0,intro=g.phase==='intro',rise=go(0,2.4,a);
  c.fillStyle='#171637';c.fillRect(0,0,W,H);if(!scenery)paintGarden();
  c.drawImage(scenery,0,0,W,H);
+ if(!intro&&!finish&&g.time-g.wishAt<2)group(.38*box(0,.16,1.52,2,g.time-g.wishAt),()=>{c.fillStyle='#020a21';c.fillRect(0,0,W,H)});
  c.save();c.translate(X,H/2);c.scale(u,u);
  for(let i=0;i<52;i++){
  let v=(i*.618+now*.055)%1,x=172*Math.sin(i*89+v*.64),y=325-v*628;
@@ -1123,9 +1171,21 @@ const prism=['#ff809a','#ffb368','#ffeb8f','#92ffdb','#7ad8ff','#c7a1ff'];
  });
  if(g.time<g.ribbon){glow(g.x,218,115,'#ffda8a99');
  for(let p of g.trail||[]){let q=(g.time-p.at)/.55;group(.65*(1-q),()=>{for(let j=0;j<6;j++)oval(p.x,246+5*j-45*q,6,prism[j])})}}
- for(let f of g.flowers)group(go(0,.22,g.time-f.at)*(1-go(278,355,f.y)),()=>{
+ if(g.time-g.bloom<2)group(box(0,.27,1.25,2,g.time-g.bloom),()=>{
+ const p=g.time-g.bloom,q=go(0,.65,p),fall=go(1.2,2,p)
+ for(let i=0;i<20;i++){
+  let z=i*PI/10,xx=94*Math.sin(z)**3,yy=-35-6*(13*Math.cos(z)-5*Math.cos(2*z)-2*Math.cos(3*z)-Math.cos(4*z))
+  rose(xx*q+fall*22*Math.sin(i),yy-125*(1-q)+fall*110,7+2*Math.sin(p*3+i),z+fall*3,i%2===0)
+ }
+});
+
+for(let f of g.flowers)group(go(0,.22,g.time-f.at)*(1-go(278,355,f.y)),()=>{
  if(g.time<g.ribbon&&!f.golden&&!f.rainbow){glow(f.pos,f.y,46,'#ffd05288');star(f.pos,f.y,21,gold);star(f.pos,f.y,10,iv);return}
- glow(f.pos,f.y,49,'#ffbc65bc');let special=f.golden;if(special)glow(f.pos,f.y,60,'#ffe668b8');rose(f.pos,f.y,special?22:19,.38*Math.sin(now*3+f.k),special?'gold':g.score<5);star(f.pos+17,f.y-16,5,gold)
+ glow(f.pos,f.y,49,'#ffbc65bc');if(g.score===27&&f===g.flowers[0]){
+ for(let j=0;j<8;j++){let d=j*PI/4+now*2;star(f.pos+33*Math.cos(d),f.y+33*Math.sin(d),4+1.5*Math.sin(now*5),iv)}
+ glow(f.pos,f.y,74,'#ffba528c')
+ }
+ let special=f.golden;if(special)glow(f.pos,f.y,60,'#ffe668b8');rose(f.pos,f.y,g.score===27?26:special?22:19,.38*Math.sin(now*3+f.k),special?'gold':g.score<5);star(f.pos+17,f.y-16,5,gold)
 if(f.rainbow){for(let j=0;j<6;j++){let b=j*PI/3+now*2;c.beginPath();c.arc(f.pos,f.y,25,b,b+.91);line(prism[j],3);star(f.pos+30*Math.cos(b),f.y+30*Math.sin(b),4,prism[j])}}
  });
  for(let p of g.sparks){
@@ -1143,7 +1203,7 @@ if(!finish&&g.time-g.fetch<1.1)group(1-go(.7,1.1,g.time-g.fetch),()=>rose(x+12,y
  let z=intro?.88:.605+rise*.68;
  oval(0,3,88*z,'#1b0b2a77',11*z);
  c.scale(z,z);c.translate(0,-113);
- kitten(now,finish?6:1,false,false,1,0,0);
+ kitten(now,finish||g.time-g.special<.38?6:1,false,false,1,0,0);
 if(souvenirStar&&!intro){glow(0,62,26,'#fff06bbe');star(0,62,15,gold);star(0,62,8,iv)}
  c.restore();
  if(!finish&&!intro){
@@ -1185,8 +1245,13 @@ if(g.perfect)title('✦  28 连  ·  星空花海  ✦',Y(-144),16,gold,1)
  let yy=Y(-277);title(g.score+' / 28',yy,23,iv,2);group(1,()=>{c.translate(X-77*u,yy);c.scale(u,u);rose(0,0,13)});
  for(let i=0;i<28;i++)oval(X+(i-13.5)*7*u,yy+24*u,2.35*u,i<g.score?gold:'#ffffff50');
  let b=g.time-g.wishAt;
- if(b<3.3)group(box(0,.32,2.85,3.3,b),()=>{c.fillStyle='#120f30cc';c.beginPath();c.roundRect(X-164*u,Y(-226),328*u,45*u,22*u);c.fill();title(g.wish,Y(-204),18,gold,1)});
- title(g.score===27?'最后一朵，金玫瑰来啦！':g.time-g.msgAt<1.25?g.msg:g.time-g.heart<1.1?'五连接花  ·  送你一颗心':g.time-g.jump<.66?'三连接花  ·  喵！':g.magnet>g.time?'✦  金色玫瑰正在帮你接花  ✦':'左右滑动  ·  接住玫瑰',Y(342),15,iv,1)
+ if(b<2.25)group(box(0,.14,1.92,2.25,b),()=>{c.fillStyle='#120f30cc';c.beginPath();c.roundRect(X-164*u,Y(-226),328*u,45*u,22*u);c.fill();title(g.wish,Y(-204),18,gold,1)});
+ if(g.chain>1&&g.time-g.hit<.78)group(1-go(.38,.78,g.time-g.hit),()=>{
+ let tx=X+Math.max(-147,Math.min(147,g.x))*u,ty=Y(316);
+ c.fillStyle='#211432eb';c.beginPath();c.roundRect(tx-35*u,ty-13*u,70*u,26*u,13*u);c.fill();label(g.chain+' 连',tx,ty,15*u,gold)
+ });
+ if(b>1.8||g.score===27)
+title(g.score===27?'最后一朵，金玫瑰来啦！':g.time>=g.msgAt&&g.time-g.msgAt<1.25?g.msg:g.time-g.heart<1.1?'五连接花  ·  送你一颗心':g.time-g.jump<.66?'三连接花  ·  喵！':g.magnet>g.time?'✦  金色玫瑰正在帮你接花  ✦':'左右滑动  ·  接住玫瑰',Y(342),15,iv,1)
  }
 }
 function room(now){
@@ -1591,17 +1656,18 @@ function revealNote(){present('小猫偷偷留下的便签',['妮妮姐，还有
 }
 $('closeExtra').onclick=()=>{stopSample();if(backTo){backTo();return}$('extras').hidden=true;$('bar').inert=false;if(menuOpen)$('history').focus()};
 function cleanSky(on){
- sceneRoot.classList.toggle('clean',on);
+ sceneRoot.classList.toggle('clean',on);$('returnSky').hidden=!on;
  if(mode==='festival'){festival.clean=on;festival.cleanAt=elapsed;if(on)$("gift").hidden=true};
  if(on)notify('纯净观赏中，轻点放烟花，长按恢复按钮')
 }
 $('pure').onclick=()=>{cleanSky(true);draw()};
 sceneRoot.addEventListener('click',e=>{
- if(sceneRoot.classList.contains('clean')){e.stopPropagation();if(!menuOpen&&$('extras').hidden)skyKey.onclick(e)}
+ if(e.target===$('returnSky')){e.stopPropagation();cleanSky(false);draw();return}
+if(sceneRoot.classList.contains('clean')){e.stopPropagation();if(!menuOpen&&$('extras').hidden)skyKey.onclick(e)}
 },true);
 let timerSky;
 sceneRoot.addEventListener('pointerdown',e=>{
- if(!festival?.clean||mode!=='festival'||menuOpen)return;
+ if(!festival?.clean||mode!=='festival'||menuOpen||e.target===$('returnSky'))return;
  clearTimeout(timerSky);
  timerSky=setTimeout(()=>{if(festival?.clean){cleanSky(false);festival.ignore=performance.now()+480;ping(1)}},560)
 },true)
@@ -1615,7 +1681,7 @@ if(!restoring)collect()
  if(mode!=='festival'||festival.show<0)cleanSky(false);
  if(mode==='garden'&&garden.phase==='done')place($('roses'),W/2,H/2+77*u,205*u,176*u,'回看六句祝福');
  if(mode==='ending'&&ending.state==='done')place($('paw'),W/2,H/2+45*u,240*u,302*u,'摸摸小猫');
- $('readHint').hidden=mode!=='ending'||ending.state!=='read'||paper.scrollTop>12||paper.scrollHeight<=paper.clientHeight;
+ readingGuide();
 }
 
 function checkpoint(){
@@ -1688,7 +1754,12 @@ if(!CanvasRenderingContext2D.prototype.roundRect)CanvasRenderingContext2D.protot
 };
 let ending;
 const paper=$('paper'),cardBox=$('cardBox');
-paper.addEventListener('scroll',()=>{$('readHint').hidden=paper.hidden||paper.scrollTop>12||paper.scrollHeight<=paper.clientHeight},{passive:true});
+function readingGuide(){
+ if(mode!=='ending'||ending.state!=='read'){ $('readHint').hidden=true;return }
+ if(paper.scrollTop>1)ending.scrolled=true;
+ $('readHint').hidden=!!ending.scrolled||paper.scrollHeight<=paper.clientHeight
+}
+paper.addEventListener('scroll',readingGuide,{passive:true});
 function lightLetter(){paper.classList.toggle('lit',paper.scrollTop+paper.clientHeight>=paper.scrollHeight-84)}
 paper.addEventListener('scroll',lightLetter,{passive:true})
 function artwork(kind,w=975,h=1885,format='image/png'){
@@ -1698,9 +1769,9 @@ function artwork(kind,w=975,h=1885,format='image/png'){
 paper.style.setProperty('--rose','url('+artwork('roseIcon',110,110)+')')
 function finalScene(state='arrival'){
  stopBirthday();music.pause();mode='ending';entered=elapsed;nextNote=elapsed;
- ending={state,time:0};
+ ending={state,time:0};if(state==='read')paper.scrollTop=0;
  controls();draw();
-$('driftPetal').hidden=state!=='read';paper.classList.remove('lit');if(state==='read')requestAnimationFrame(lightLetter)
+$('driftPetal').hidden=state!=='read';paper.classList.remove('lit');if(state==='read')requestAnimationFrame(()=>{lightLetter();readingGuide()})
  if(state==='arrival'){unlock();festNote(83,.028,1.18)}if(state==='arrival')notify('一封写给你的信。轻点小猫送来的信封。');
  if(state==='read'){rustle();ending.cue=true;beatIndex=0;scoreMode="";paper.scrollTop=0;paper.focus({preventScroll:true});notify('妮妮姐，生日快乐呀！这封信可以慢慢读。')}
 }
@@ -1718,12 +1789,12 @@ function endControls(){
 }
 $('finishLetter').onclick=()=>{
  if(mode!=='ending'||ending.state!=='read')return;
- finalScene('wait');notify('嘘，听见小猫的脚步了吗？')
+ finalScene('wait');if(firstWish>=0)theme(0,.25,.018,firstWish);notify('嘘，听见小猫的脚步了吗？')
 };
 function tickEnding(dt){
  let e=ending;e.time+=Math.min(.15,dt);
-if(e.state==='read'&&e.cue&&e.time>.54){e.cue=false;theme(0,.46,.031,firstWish)}
- if(e.state==='wait'&&e.time>1.16+(e.paws||0)*.49&&(e.paws||0)<5){e.paws=(e.paws||0)+1;festNote(70+e.paws*2,.03,.38)}if(e.state==='wait'&&e.time>=4.3){
+if(e.state==='read'&&e.cue&&e.time>.54){e.cue=false;theme(0,.46,.024,firstWish)}
+ if(e.state==='wait'&&e.time>2+(e.paws||0)*.49&&(e.paws||0)<5){e.paws=(e.paws||0)+1;festNote(70+e.paws*2,.03,.38)}if(e.state==='wait'&&e.time>=5.12){
  e.state='peek';e.time=0;checkpoint();chime();notify('等一下！喵～差点忘记了！那个人还让我告诉你……')
  }else if(e.state==='peek'&&e.time>=5.6){
  e.state='done';controls();chime();notify('今天的生日惊喜，可不只有这些哦。剩下的那份惊喜，就交给现实世界啦！')
@@ -1798,7 +1869,7 @@ function launch(x,y,heart=false,fast=false,theme=-1){
  }
  return {dx,dy,life:1.23+Math.random()*.83,seed:Math.random()*6}
  });
- f.shots.push({x,y,theme,heart,color,id,dots,from:Math.max(-144,Math.min(144,x+45*Math.sin(id*3.7))),at:f.show-1.85+(fast?.38:.87),span:fast?.38:.87,size:theme>=0?104:heart?76:80+Math.random()*36});
+ f.shots.push({x,y,theme,heart,color,id,dots,fast,from:Math.max(-144,Math.min(144,x+45*Math.sin(id*3.7))),at:f.show-1.85+(fast?.38:.87),span:fast?.38:.87,size:theme>=0?104:heart?76:80+Math.random()*36});
 if(mode==='festival'&&!fast&&f.show<21.3&&!f.done){
  const shot=f.shots[f.shots.length-1];shot.at=Math.round(shot.at/.245)*.245;shot.span=shot.at-(f.show-1.85)
 }
@@ -1823,6 +1894,7 @@ if(!f.done&&f.show>=0&&Math.floor(f.show)!==f.lastSave){f.lastSave=Math.floor(f.
  if(t>=f.beat*.245&&f.beat<80){
  let i=f.beat++,n=i%8,chord=[[50,57,62,66],[47,54,59,62],[43,50,55,59],[45,52,57,61],[43,55,59,62],[45,52,57,61],[47,54,59,62],[43,50,55,59],[45,52,57,61],[50,57,62,66]][Math.floor(i/8)];
  if(n===0&&enabled&&ac)for(let m of chord)pluck(m,ac.currentTime,(.018+.016*Math.min(1,t/8))*(i>=72?.72:1),2.85,true);
+ if(i%8===0&&i<72&&enabled&&ac)strings([chord[0]-12,chord[1]-12,chord[2]],ac.currentTime,2.48,.004+i*.000072);
  if(i===40||i===72){launch(-133,-202,false,true);launch(133,-202,false,true)}
  festNote(chord[[1,2,3,2,1,3,2,3][n]]+12,i>=72?.025:.041,1.32)
  }
@@ -1835,6 +1907,7 @@ if(!f.done&&f.show>=0&&Math.floor(f.show)!==f.lastSave){f.lastSave=Math.floor(f.
  }
  for(let s of f.shots)if(!s.pop&&t>=s.at){
  s.pop=true;
+ if(s.fast&&enabled&&ac&&fx)dropTone((s.key||74)-12,ac.currentTime);
  if(enabled&&ac){let a=ac.currentTime,len=Math.floor(ac.sampleRate*.51),buf=ac.createBuffer(1,len,ac.sampleRate),samples=buf.getChannelData(0);
  for(let i=0;i<len;i++)samples[i]=(Math.random()*2-1)*Math.exp(-i/len*7);
  let src=ac.createBufferSource(),filter=ac.createBiquadFilter(),vol=ac.createGain();filter.type='lowpass';filter.frequency.value=910;vol.gain.value=.15;src.buffer=buf;src.connect(filter);filter.connect(vol);vol.connect(fxBus());src.start()}
@@ -1842,7 +1915,7 @@ if(!f.done&&f.show>=0&&Math.floor(f.show)!==f.lastSave){f.lastSave=Math.floor(f.
  }
  f.shots=f.shots.filter(s=>t-s.at<(s.theme>=0?3.8:2.2));
  if(t>9.1&&!f.greet){f.greet=true;notify('妮妮姐，生日快乐！');theme(0,.245,.052)}
- if(f.beat===80&&t>19.85&&!f.done){f.done=true;controls()}
+ if(f.beat===80&&t>19.85&&!f.done){f.done=true;controls();if(enabled&&ac)strings([43,55,62],ac.currentTime,3.7,.008)}
 }
 let wish;
 const holdKey=document.createElement('button');
@@ -2012,7 +2085,7 @@ function decorate(i){
  b.drag=null;b.marks.push({k,i:k===6?i:b.n,at:elapsed});b.n++;checkpoint();
  if(!ac&&enabled)chime();else phrase([[60,64],[64,67],[67,71],[69,74],[71,76],[74,79],[79,83]][k],.08);
  if(b.n===counts[k]){b.step++;b.n=0;controls()}
- if(b.step===7){theme(0,.125,.047);notify('哇！这是我见过最漂亮的生日蛋糕了！不过还差最后一步……')}
+ if(b.step===7){if(enabled&&ac)strings([48,55,64],ac.currentTime,2.1,.008);theme(0,.125,.047);notify('哇！这是我见过最漂亮的生日蛋糕了！不过还差最后一步……')}
  else notify(steps[b.step]+'，已完成'+b.n+'次，共'+counts[b.step]+'次。');
  draw()
 }
@@ -2029,7 +2102,7 @@ const letterKeys=letters.map(([name],i)=>{
  const el=document.createElement('button');el.className='letterKey';el.hidden=true;
  $('action').before(el);el.onclick=()=>{
  if(mode!=='post'||post.state!=='pick')return;
- post.chosen=i;post.state='read';post.time=0;controls();unlock();theme(0,.17,.043,i);
+ post.chosen=i;post.state='read';post.time=0;controls();unlock();wishMotif(i);
  notify(letters[i].slice(0,4).join(' '));action.focus({preventScroll:true})
  };return el
 });
@@ -2045,11 +2118,13 @@ function postButtons(){
  });
  if(mode!=='post')return false;
  $('again').hidden=false;
+ if(post.state==='fly'&&post.repeat)place(action,W/2,H/2+321*u,186*u,56*u,'直接收齐六封信');
  if(post.state==='read')place(action,W/2,H/2+321*u,182*u,54*u,'收下这封信');if(post.state==='done'){place(action,W/2-85*u,H/2+321*u,164*u,52*u,'再玩第五幕');place(petCat,W/2+85*u,H/2+321*u,164*u,52*u,'去蛋糕工坊')}
  return true
 }
 function sendPost(){
- if(post.state==='done'){enterPost();return}
+ if(post.state==='done'){enterPost();post.repeat=true;return}
+ if(post.state==='fly'&&post.repeat){post.time=8.2;post.notes=8;tickPost(0);return}
  if(post.state!=='read')return;
  firstWish=post.chosen;$('cardImage').removeAttribute('src');
  post.state='fly';post.time=0;controls();chime();notify('小猫正在把信装进邮袋。')
@@ -2058,7 +2133,10 @@ function tickPost(dt){
  post.time+=Math.min(dt,.12);
  if(post.state!=='fly')return;
  let a=post.time;
- if(post.notes<letters.length&&a>.84+post.notes*.39)ping(++post.notes);
+ if(post.notes<letters.length&&a>.84+post.notes*.39){
+ let j=post.notes++;ping(j+1);
+ if(enabled&&ac)pluck([55,59,62,67,71,74][j],ac.currentTime,.032,1.43,true)
+ }
  if(a>3.15&&post.notes===letters.length){post.notes++;notify('嘿嘿，谁说只能选一个呀？这么好的妮妮姐，当然全部都值得拥有！')}
  if(a>5.9&&post.notes===letters.length+1){post.notes++;chime()}
  if(a>8.1){post.state='done';controls();notify(letters.map(l=>l[0]).join('、')+'，六份祝福都已寄给妮妮姐。')}
@@ -2072,16 +2150,50 @@ const orbs=pairs.map(([word],i)=>{
 function enterLake(){
  mode='lake';entered=elapsed;music.pause();nextNote=elapsed;
  lake={count:0,age:0,done:Infinity,at:pairs.map(()=>Infinity),pos:[],phase:'play'};
- controls();draw();notify('第四幕，消灭所有烦恼。点一点泡泡，把烦恼变成星星。');chime()
+ controls();draw();notify('第四幕，消灭所有烦恼。轻点或划过泡泡，把烦恼变成星星。');chime()
 }
+// Track the whole stroke on the stage, including gaps between moving bubbles.
+let sweep=null;
+function sweepPoint(e){
+ const r=canvas.getBoundingClientRect();
+ return [(e.clientX-r.left-W/2)/u,(e.clientY-r.top-H/2)/u]
+}
+sceneRoot.addEventListener('pointerdown',e=>{
+ if(mode!=='lake'||lake.phase!=='play'||menuOpen||!e.isPrimary||e.button!==0||!(e.target===canvas||orbs.includes(e.target)))return;
+ sweep={id:e.pointerId,p:sweepPoint(e),owner:lake};
+ sceneRoot.setPointerCapture(e.pointerId);
+ const i=orbs.indexOf(e.target);if(i>=0)burst(i)
+})
+function sweepMove(e){
+ if(!sweep||sweep.id!==e.pointerId||sweep.owner!==lake||mode!=='lake'||menuOpen)return;
+ const [x,y]=sweep.p,p=sweepPoint(e),dx=p[0]-x,dy=p[1]-y;
+ sweep.p=p;
+ if(!dx&&!dy)return;
+ const hits=[];
+ lake.pos.forEach(([a,b],i)=>{
+ if(lake.at[i]!==Infinity)return;
+ const t=Math.min(1,Math.max(0,((a-x)*dx+(b-y)*dy)/(dx*dx+dy*dy)));
+ if(Math.hypot(x+t*dx-a,y+t*dy-b)<=orbs[i].diameter/(2*u)+3)hits.push({i,t})
+ });
+ hits.sort((a,b)=>a.t-b.t).forEach(h=>burst(h.i))
+}
+sceneRoot.addEventListener('pointermove',sweepMove);
+for(const name of ['lostpointercapture','pointerup','pointercancel'])sceneRoot.addEventListener(name,e=>{
+ if(sweep?.id!==e.pointerId)return;
+ if(name==='pointerup')sweepMove(e);sweep=null
+});
+
 function burst(i){
  if(mode!=='lake'||lake.at[i]!==Infinity)return;
  let l=lake;l.at[i]=l.age;l.count++;l.streak=(l.grace&&l.age<4)||l.age-l.last<(l.count===10?1.52:.88)?l.streak+1:1;l.grace=false;l.last=l.age;if(l.count===10)lastGift=pairs[i][1];checkpoint();orbs[i].hidden=true;
 if(l.streak>1&&l.prev&&l.pos[i])l.trails=[...(l.trails||[]).slice(-8),[...l.prev,...l.pos[i],l.age]];
  l.prev=l.pos[i];if(l.count===10)phrase([55,62,67,71,74,[79,83,81,86,76][i%5]],.125);else if(l.streak%3===0)pluckNow([55,62,67][l.streak/3-1])
  notify(pairs[i][0]+'变成了'+pairs[i][1]+'，还剩'+(10-l.count)+'个烦恼。');
- if(!ac&&enabled)chime();else pluckNow([67,71,74,81,79,74,76,78,81,83][l.streak-1]||67);
- if(l.count===10)l.done=l.age;
+ if(!ac&&enabled)chime();else if(enabled&&ac){
+ const at=l.noteAt=Math.min(ac.currentTime+.18,Math.max(ac.currentTime,(l.noteAt||0)+.048));
+ dropTone([67,69,71,74,76,79,81,83,86,91][l.streak-1]||67,at);
+ }
+ if(l.count===10){l.done=l.age;l.finalOrb=i}
 }
 function drift(dt){
  let l=lake;l.age+=dt*(l.count===10&&l.age-l.done<.27?.45:1);
@@ -2139,7 +2251,7 @@ function advance(dt){
  g.x+=Math.sign(g.target-g.x)*Math.min(Math.abs(g.target-g.x),dt*720);
 g.trail=(g.trail||[]).filter(p=>g.time-p.at<.55);
  if(g.time<g.ribbon&&(!g.trail.length||g.time-g.trail[g.trail.length-1].at>.032))g.trail.push({at:g.time,x:g.x});
- if(g.drift>=g.next){
+ if(g.drift>=g.next&&!(g.score===27&&g.flowers.length)){
  let x=g.serial?Math.random()*270-135:0;
  if(Math.abs(x-(g.oldX??1000))<50)x=x>0?x-89:x+89;
  g.oldX=x;g.flowers.push({x,rainbow:g.serial%14===6&&g.score<26,golden:g.serial%6===3,at:g.time,born:g.drift,k:g.serial++});g.next=g.drift+.77
@@ -2148,10 +2260,12 @@ g.trail=(g.trail||[]).filter(p=>g.time-p.at<.55);
  g.flowers=g.flowers.filter(f=>{
  let a=g.drift-f.born;f.y=-242+a*178;f.pos=f.x+13*Math.sin(a*2.65+f.k);
  let direct=Math.abs(f.pos-g.x)<57&&g.time-g.move<1.35&&g.time-g.aimed<1.65;
- if(g.score===27){f.golden=true;f.rainbow=false};
+ if(g.score===27){if(g.lastRose&&g.flowers.includes(g.lastRose)&&f!==g.lastRose)return false;g.lastRose=f;f.golden=true;f.rainbow=false};
  if((f.golden||g.time<g.magnet)&&f.y>51)f.pos+=(g.x-f.pos)*Math.min(1,(f.y-51)/119);
  if(active()&&f.y>=143&&f.y<=241&&Math.abs(f.pos-g.x)<60){
- g.score++;g.hit=g.time;g.sparks.push({x:f.pos,y:f.y,at:g.time});
+ g.score++;g.hit=g.time;
+ if(g.score===10||g.score===20)g.bloom=g.time;
+ if(f.rainbow||f.golden){g.special=g.time;g.jump=g.time}g.sparks.push({x:f.pos,y:f.y,at:g.time});
 if(direct){g.chain=(g.chain||0)+1;
  if(g.chain%3===0)g.jump=g.time;
  if(g.chain%5===0)g.heart=g.time;
@@ -2161,18 +2275,23 @@ if(direct){g.chain=(g.chain||0)+1;
 if(g.chain===20){blueRose=true;g.blue=g.time}
  if(g.chain===28){perfect=true;g.perfect=true}
  if(g.chain===8||g.chain%3===0||g.chain%5===0){
- g.msgAt=g.time;g.msg=g.chain+' 连  ·  '+(g.chain===20?'藏在花里的蓝玫瑰':g.chain===15?'小猫送你一枚星星胸针':g.chain%10===0?'花雨为你落下':g.chain===8?'彩虹拖尾':g.chain%5===0?'送你一颗心':'喵！')
+ g.msgAt=g.time;g.msg=(g.chain===20?'藏在花里的蓝玫瑰':g.chain===15?'小猫送你一枚星星胸针':g.chain%10===0?'花雨为你落下':g.chain===8?'彩虹拖尾':g.chain%5===0?'送你一颗心':'喵！')
  }
 
  }else if(g.time>=(g.grace||0)&&!f.golden&&g.time>=(g.magnet||0))g.chain=0;
  if(f.rainbow){g.rainbow=g.time;g.ribbon=g.time+4;if(g.msgAt!==g.time){g.msgAt=g.time;g.msg='彩虹玫瑰  ·  星光时刻'}}
  checkpoint();
  if(f.golden){g.magnet=g.time+1.65;g.hitGold=g.time}
- if(wishes[g.score]){g.wish=wishes[g.score];g.wishAt=g.time}
- if(g.score===28)theme(0,.18,.043);
- else if(g.msgAt===g.time||wishes[g.score])theme(g.score%5===0?0:1,.093,.036);
+ if(wishes[g.score]){if(g.msgAt===g.time)g.msgAt+=1.8;g.wish=wishes[g.score];g.wishAt=g.time}
+ if(g.score===28){theme(0,.18,.043);if(enabled&&ac)strings([43,55,59,62],ac.currentTime,3.2,.008)}
+ else if(wishes[g.score]&&enabled&&ac){duckUntil=ac.currentTime+1.52;
+ const j=g.score/5-1;
+ [67,71,74,[76,79,81,83,86][j]].forEach((m,k)=>pluck(m,ac.currentTime+k*.21,.036,1.43,true))
+ }
+ else if(g.msgAt===g.time)theme(g.score%5===0?0:1,.093,.036);
  else pluckNow([67,71,74,76,79,83,86][g.score%7]);
  notify(g.score+' / 28 '+(wishes[g.score]||''));
+ if(g.score===27)g.lastRose=null;
  if(g.score===28){g.phase='finish';g.end=g.time;dir=0;controls()}
  return false
  }
@@ -2198,8 +2317,10 @@ strokeCat.onclick=e=>{
  let part=y< -31&&Math.abs(x)>25?'ear':y>36&&Math.abs(x)<49?'bow':'head';
 if(!pats.includes(part))pats.push(part);
  let n=affection.n+1;
- affection={part,n,side:x<0?-1:1,at:elapsed,line:n%4===0?'嘘，我差点说漏嘴啦！':part==='ear'?'喵？耳朵有点痒！':part==='bow'?'好看吗？今天特意戴的。':n%2?'呼噜呼噜……':'再摸一下嘛。'};
- if(n%4===0)meow();else phrase(part==='bow'?[76,79,83]:part==='ear'?[79,86]:[71,67],.1);
+ const repeat=affection.part===part&&elapsed-affection.at<2.4?affection.repeat+1:1;affection={part,n,repeat,side:x<0?-1:1,at:elapsed,line:n%4===0?'嘘，我差点说漏嘴啦！':part==='ear'?'喵？耳朵有点痒！':part==='bow'?'好看吗？今天特意戴的。':n%2?'呼噜呼噜……':'再摸一下嘛。'};
+ if(repeat>1)affection.line=part==='ear'?'哎呀，再摸就要脸红啦！':part==='bow'?'我把它系正啦！':'呼噜……就再陪我一小会儿。';
+ if(part==='head'||repeat>1)purr();
+if(n%4===0)meow();else phrase(part==='bow'?[76,79,83]:part==='ear'?[79,86]:[71,67],.1);
  petted=true;checkpoint();notify(affection.line)
 }
 function place(el,x,y,w,h,name){
@@ -2271,6 +2392,49 @@ function unlock(){
  if(!enabled)return;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!=='running')resumeContext()}catch{}
 }
+// Short, quiet tactile voices use the effects channel; sustained harmony follows music.
+function purr(){
+ if(!enabled||!ac||!fx)return;
+ const now=ac.currentTime;
+ if(now<(purr.until||0))return;
+ purr.until=now+.64;
+ const v=ac.createGain();v.connect(fxBus());
+ for(let j=0;j<19;j++){let t=now+j*.043;
+ v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(.021*Math.sin((j+1)*Math.PI/20),t+.013);v.gain.linearRampToValueAtTime(.001,t+.042)}
+ for(let hz of [121,243]){let o=ac.createOscillator();o.frequency.value=hz;o.connect(v);o.start(now);o.stop(now+.84)}
+}
+function dropTone(midi,t){
+ if(!fx)return;
+ let o=ac.createOscillator(),v=ac.createGain(),hz=440*2**((midi-69)/12);
+ o.frequency.setValueAtTime(hz*.62,t);o.frequency.exponentialRampToValueAtTime(hz,t+.052);
+ v.gain.setValueAtTime(.0001,t);v.gain.exponentialRampToValueAtTime(.052,t+.012);v.gain.exponentialRampToValueAtTime(.0001,t+.42);
+ o.connect(v);v.connect(fxBus());o.start(t);o.stop(t+.44)
+}
+function strings(notes,start,len,level){
+ if(!enabled||!bg||!ac)return;
+ const bus=stageBus();
+ notes.forEach((m,i)=>{
+ const at=start+i*.062,v=ac.createGain();v.connect(bus);
+ v.gain.setValueAtTime(.00001,at);v.gain.linearRampToValueAtTime(level,at+len*.32);
+ v.gain.exponentialRampToValueAtTime(.00001,at+len);
+ for(const cents of [-4,4]){
+ const o=ac.createOscillator();o.type='triangle';o.frequency.value=440*2**((m-69)/12);o.detune.value=cents;
+ o.connect(v);o.start(at);o.stop(at+len+.01)
+ }
+ })
+}
+function wishMotif(i){
+ if(!enabled||!ac)return;
+ const t=ac.currentTime;
+ duckUntil=t+1.68;
+ [67,71,74,...answers[i]].forEach((n,j)=>{
+ const at=t+[0,.14,.28,.56,.77,1,1.27][j];
+ pluck(n,at,.041,1.25,true);
+ if(j===6)pluck(n+12,at+.14,.012,1.56,true)
+ });
+ strings([43,55,62],t,2.24,.007)
+}
+
 function meow(){
  if(!enabled||!ac)return;
  let t=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();
@@ -2305,9 +2469,16 @@ function melody(){
  let j=beatIndex%pattern.length,bar=Math.floor(beatIndex/pattern.length)%8,
  chord=[[55,59,62,67,71],[50,57,62,66,69],[52,55,59,64,67],[48,55,60,64,67],[55,59,62,67,71],[52,59,64,67,71],[48,55,60,64,67],[50,57,62,66,69]][bar];
  let vol=(soft?.023:.039)*(now<duckUntil?.44:1),n=pattern[j];
- if(j===0)pluck(chord[0]-12,beatAt,vol*1.25,2.45,true);
- if(bar%4===0&&j===0&&mode!=='ending')theme(0,speed*.53,.029);
- if(bar%4===0&&mode==='ending'&&j===0&&beatIndex>0)theme(0,.42,.029);
+ if(mode==='ending')vol*=.66;
+ if(mode==='garden'&&garden.time-garden.wishAt<1.75)vol*=.54;
+ if(j===0&&mode==='post')strings([chord[0]-12,chord[2]-12],beatAt,2.62,.004);
+ if(j===0&&mode==='ending'&&bar%2===0)strings([chord[0]-12,chord[2]-12],beatAt,5,.0038);
+ if(j===0&&mode==='room'&&bar%2===1)pluck(chord[1]+12,beatAt+speed*.5,.019,.43);
+ if(mode==='cake'&&cake.step>0&&cake.step<7&&j%2===1)pluck(chord[1]-12,beatAt,.018,.23,false,null,'cake');
+
+if(j===0)pluck(chord[0]-12,beatAt,vol*1.25,2.45,true);
+ if(bar%4===0&&j===0&&mode!=='ending'&&now>=duckUntil)theme(0,speed*.53,.029);
+ if(bar%4===0&&mode==='ending'&&j===0)theme(0,.42,.021);
  if(n>=0&&bar%4!==0)pluck(chord[n]+(bar%2===0||mode==='lake'?12:0),beatAt,vol,soft?2.35:1.48,soft);
  if((mode==='garden'&&garden.score>=10||mode==='cake'&&cake.step>=3||mode==='lake'&&lake.count>=5)&&j%2===0)pluck(chord[1+j%3],beatAt+.012,vol*.76,1.63,true);
 if(mode==='garden'&&garden.time<garden.ribbon)pluck([79,83,86,88,91,88,86,83][j],beatAt+speed/2,.019,1.45);
@@ -2417,7 +2588,10 @@ function animate(now){
  if(mode==='movie'&&prev<3&&prev+dt>=3)setSpeed(1.38);
  t+=dt*speed;
  if(mode==='movie'){
- if(prev<3&&t>=3)notify('零点到了。世界上有一个特别的人，又迎来了属于她的新一岁。');
+ if(enabled&&ac&&prev<.12&&t>=.12)pluck(79,ac.currentTime,.017,2.63,true);
+ if(enabled&&ac&&prev<3&&t>=3){strings([43,55,62],ac.currentTime,4.2,.006);theme(0,.27,.022)}
+
+if(prev<3&&t>=3)notify('零点到了。世界上有一个特别的人，又迎来了属于她的新一岁。');
  if(t>=18.52)mail();else if(prev<16.12&&canOpenMail())tap.hidden=false
  }
  if(mode==='opening'&&t-opened>=2.75){
@@ -2433,7 +2607,7 @@ function handleTap(){
    const early=mode==='movie';
    t=Math.max(t,18.52);mode='opening';opened=t;last=performance.now();
    controls();draw();unlock();
-   if(early){setSpeed(1);audioPlay()}
+   if(early){setSpeed(1);audioPlay()}rustle()
    try{theme(0,.235,.054)}catch{}
  }
 };
