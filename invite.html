@@ -1242,6 +1242,33 @@ for(let [x,y,b,d,at] of l.trails||[])if(a-at<.8)group(1-go(.1,.8,a-at),()=>{
 }
 // Small transparent tiles keep the 20-rose box off the per-frame gradient path.
 let giftTiles=null;
+const roseTiles=new Map();
+function petalRose(x,y,r,angle,color){
+ if(!(r>.12))return;
+ try{
+  if(!roseTiles.has(color))roseTiles.set(color,giftTile(-75,-75,150,150,()=>rose(0,0,50,0,color)));
+  group(1,()=>{c.translate(x,y);c.rotate(angle);c.scale(r/50,r/50);roseTiles.get(color)()})
+ }catch(e){
+  oval(x,y,r*.86,color==='gold'?gold:color==='blue'?'#74b8ff':'#f56482');
+  star(x,y,r*.5,iv)
+ }
+}
+function nearPetals(age,span,originY,count){
+ if(quietMotion||age<=0||age>span)return;
+ for(let i=0;i<count;i++){
+  const f=(age/span-(i%5)*.05)/.8;
+  if(f<=0||f>=1)continue;
+  const depth=1/(1-.92*f),side=i%2?1:-1;
+  const x=side*(26+(depth-1)*(31+15*Math.sin(i*17))+12*Math.sin(i+5*f));
+  const y=originY+(depth-1)*(32*Math.sin(i*13)-21)+65*f*f;
+  group(.92*box(0,.2,.83,1,f),()=>{
+   c.translate(x,y);c.rotate(i+f*5);c.scale(depth,depth*(.23+.77*Math.abs(Math.cos(7*f+i))));
+   c.beginPath();c.moveTo(0,4);c.bezierCurveTo(-11,4,-6,-8,0,-4);c.bezierCurveTo(7,-9,10,4,0,4);
+   paint(i%3===0?'#ffe2a4':i%3===1?'#ff87a0':'#ffbdb3');
+   oval(-2,-2,2,'#fff4dba0',.65,-.4)
+  })
+ }
+}
 function giftTile(x,y,w,h,draw){
  const tile=document.createElement('canvas'),saved=c;
  tile.width=w*2;tile.height=h*2;
@@ -1317,9 +1344,20 @@ const rewardAge=g.time-g.bloom, rewardLength=rewardDuration(g);
    let z=i*tau/16+p*.49;star(140*Math.cos(z),103*Math.sin(z),3+2*Math.sin(i+5*p),gold)
   }
   if(g.score===10){
-   // Ten roses land on the five tips and the band of the crown.
+   const rush=quietMotion?0:go(1.52,2.88,p),lift=go(2.18,2.92,p)*rush;
+   const scale=(.29+.71*go(0,.95,p))/(1-.77*rush);
+   const settle=box(2.58,2.94,3.1,3.58,p);
+   group(1,()=>{
+    c.translate(32*Math.sin(p*3)*(1-arrive),35*(1-arrive)-lift*(H/(2*u)+136)+22*settle);
+    c.rotate(-.22*(1-arrive)+.05*Math.sin(PI*rush));
+    c.scale(scale,scale*(1-.30*lift));
+    // The inner rim becomes visible as the crown passes overhead.
+    group(go(.58,1.2,p),()=>{
+     c.beginPath();c.ellipse(0,19,83,17+lift*25,0,PI,2*PI);line('#a35920',9);
+     c.beginPath();c.ellipse(0,14,83,17+lift*25,0,PI,2*PI);line('#ffe598',3);
+    });
    group(arrive,()=>{
-    c.translate(0,42*(1-arrive));c.scale(.7+.3*arrive,.7+.3*arrive);
+
     path('M-83 38 L-102 -55 Q-55 14 -47 -71 Q-23 12 0 -92 Q23 12 47 -71 Q55 14 102 -55 L83 38 Q0 16 -83 38Z',grad(-86,130,'#fffcd0','#ffd061','#a44c13','#ffce5a'),'#fff3ac',2.3);
     path('M-82 9 Q0 -13 82 9 L77 39 Q0 19 -77 39Z',grad(0,38,'#ac431c','#ffcd64','#ffe8a0'),'#ffe995',2);
     for(let j of [-1,1])group(1,()=>{c.scale(j,1);path('M15 -4 Q24 -10 43 -37 Q39 -13 60 -1 Q32 -7 15 -4','#b45932')});
@@ -1329,8 +1367,21 @@ const rewardAge=g.time-g.bloom, rewardLength=rewardDuration(g);
    });
    for(let i=0;i<10;i++){
     const j=i%5-2,t=go(i*.033,.5+i*.033,p),x=i<5?j*50:j*32,y=i<5?-90+18*Math.abs(j):12+j*j*2;
-    rose(x*t+(1-t)*163*Math.sin(i*4),y*t+(1-t)*183,(i===2?21:14)*t,j*.13+(1-t)*3,i===2?'gold':i%2===0)
+    petalRose(x*t+(1-t)*163*Math.sin(i*4),y*t+(1-t)*183,(i===2?21:14)*t,j*.13+(1-t)*3,i===2?'gold':i%2===0)
    }
+    group(box(.8,1.2,2.25,2.63,p),()=>{
+     const sx=-86+172*go(.85,2.12,p);
+     star(sx,31+sx*sx*.0019,9,iv);star(sx,31+sx*sx*.0019,4,gold)
+    });
+   });
+   nearPetals(p-1.55,1.61,-50,16);
+   if(settle>0)group(settle,()=>{
+    const rim=-H/(2*u)+48-16*settle;
+    for(let i=-8;i<=8;i++){
+     const x=i*25,y=rim+.0013*x*x;
+     star(x,y,i%3===0?8:4,gold);oval(x,y,2,iv)
+    }
+   })
   }else{
    group(arrive,()=>drawRoseBox(g,arrive,opened));
    if(g.unwrapped==null){
@@ -1342,6 +1393,7 @@ const rewardAge=g.time-g.bloom, rewardLength=rewardDuration(g);
     let x=157*Math.sin(i*5.34)*Math.min(1,3*z),y=-15-(435+165*Math.cos(i*2))*z+734*z*z;
     group(1-go(.68,1,z),()=>{if(i%(g.byHand?3:4)===0)star(x,y,6,gold);else oval(x,y,7,i%2?'#ffc9bd':'#ff677e',3,p*5+i)})
    }
+   nearPetals(since-.06,1.48,-32,14)
   }
  });
  }catch(error){
@@ -1407,11 +1459,19 @@ if(souvenirStar&&!intro){glow(0,62,26,'#fff06bbe');star(0,62,15,gold);star(0,62,
   const z=[i/15,(i-15)/8,(i-23)/4,0][ring]*tau+.38*ring;
   const q=go(i*.045,1.32+i*.045,a),r=[68,43,23,0][ring],b=i*2.4;
   const color=i===27?(blueRose?'blue':'gold'):i%3===1;
-  group(go(0,.22,q),()=>rose((1-q)*240*Math.cos(b)+q*r*Math.cos(z),111*q+q*r*.49*Math.sin(z)-(1-q)*300,q*(i===27?17:13.5),b+(1-q)*4,color))
+  if(!g.lite||i%3===0)group(go(0,.22,q),()=>petalRose((1-q)*240*Math.cos(b)+q*r*Math.cos(z),111*q+q*r*.49*Math.sin(z)-(1-q)*300,q*(i===27?17:13.5),b+(1-q)*4,color))
  }
  group(rise,()=>{for(let j of [-1,1])oval(j*(62-12*box(1.45,2,2.4,2.92,a)),131+6*box(1.45,2,2.4,2.92,a),18,grad(112,36,iv,'#e5b097'),14,j*-.5)});
  if(g.perfect)for(let i=0;i<44;i++){let q=(i*.618+a*.125)%1,xx=(i%2?1:-1)*(108+72*Math.sin(i*21)**2),yy=q*650-325;
- group(.82*Math.sin(PI*q),()=>{if(i%3)star(xx,yy,3+i%6,gold);else rose(xx,yy,10,a+i,true)})}
+ group(.82*Math.sin(PI*q),()=>{if(i%3)star(xx,yy,3+i%6,gold);else petalRose(xx,yy,10,a+i,true)})}
+ if(!g.lite&&!quietMotion&&a>=0&&a<1.32)group(box(0,.13,1.02,1.32,a),()=>{
+  const near=go(0,.57,a),land=go(.56,1.32,a);
+  const x=g.x*(1-near),y=146-154*near+119*land;
+  const radius=26+39*near-48*land;
+  glow(x,y,radius*1.65,'#ffbc4666');
+  petalRose(x,y,radius,.8*(1-near)-.3*land,'gold');
+  for(let j=0;j<8;j++)star(x+1.2*radius*Math.cos(j*PI/4+a),y+1.2*radius*Math.sin(j*PI/4+a),5,iv)
+ })
  }
  c.restore();
  const Y=v=>H/2+v*u;
@@ -1427,15 +1487,15 @@ if(g.perfect)title('✦  28 连  ·  星空花海  ✦',Y(-144),16,gold,1)
  group(go(bouquetReady,bouquetReady+.45,a),()=>{c.fillStyle='#110d2aca';c.beginPath();c.roundRect(X-158*u,Y(218),316*u,78*u,24*u);c.fill();title('妮妮姐，花里藏着六句祝福',Y(241),18,iv,1);title('点花束或这里，重温祝福',Y(274),18,iv,1)});
  if(g.phase==='done')group(1,()=>{c.translate(-85*u,0);button(Y(332),'再玩一次');c.translate(170*u,0);button(Y(332),'去星光湖')})
  }else{
- let yy=Y(-277);title(g.score+' / 28',yy,23,iv,2);group(1,()=>{c.translate(X-77*u,yy);c.scale(u,u);rose(0,0,13)});
- for(let i=0;i<28;i++)oval(X+(i-13.5)*7*u,yy+24*u,2.35*u,i<g.score?gold:'#ffffff50');
+ const hudAge=g.time-g.bloom;group(g.score===10&&!quietMotion&&Number.isFinite(hudAge)?1-box(1.84,2.12,2.96,3.31,hudAge):1,()=>{ let yy=Y(-277);title(g.score+' / 28',yy,23,iv,2);group(1,()=>{c.translate(X-77*u,yy);c.scale(u,u);rose(0,0,13)});
+ for(let i=0;i<28;i++)oval(X+(i-13.5)*7*u,yy+24*u,2.35*u,i<g.score?gold:'#ffffff50');});
  let b=g.time-g.wishAt;
  if(b<2.25)group(box(0,.14,1.92,2.25,b),()=>{c.fillStyle='#120f30cc';c.beginPath();c.roundRect(X-164*u,Y(-226),328*u,45*u,22*u);c.fill();title(g.wish,Y(-204),18,gold,1)});
  if(g.chain>1&&g.time-g.hit<.78)group(1-go(.38,.78,g.time-g.hit),()=>{
  let tx=X+Math.max(-147,Math.min(147,g.x))*u,ty=Y(316);
  c.fillStyle='#211432eb';c.beginPath();c.roundRect(tx-35*u,ty-13*u,70*u,26*u,13*u);c.fill();label(g.chain+' 连',tx,ty,15*u,gold)
  });
- if(g.time-g.bloom<rewardDuration(g))title(g.score===10?'给今天的寿星，戴上皇冠':g.skipReward?'花雨过后，继续接花':g.unwrapped==null?'轻点蝴蝶结，拆开礼盒':g.byHand?'你打开了满天的花雨！':'花雨过后，继续接花',Y(342),16,gold,1);
+ if(g.time-g.bloom<rewardDuration(g))title(g.score===10?(g.time-g.bloom<1.55?'妮妮姐，皇冠来啦！':'为今天的寿星戴上皇冠'):g.skipReward?'花雨过后，继续接花':g.unwrapped==null?'轻点蝴蝶结，拆开礼盒':g.byHand?'你打开了满天的花雨！':'花雨过后，继续接花',Y(342),16,gold,1);
  else if(b>1.8||g.score===27)
 title(g.score===27?'最后一朵，金玫瑰来啦！':g.time>=g.msgAt&&g.time-g.msgAt<1.25?g.msg:g.time-g.heart<1.1?'五连接花  ·  摘到星星啦':g.time-g.jump<.66?'三连接花  ·  喵！':g.magnet>g.time?'✦  金色玫瑰正在帮你接花  ✦':g.score===0?'左右滑动小猫，漏接也没关系':g.score<10?'再接 '+(10-g.score)+' 朵，戴上皇冠':g.score<20?'再接 '+(20-g.score)+' 朵，拆开礼盒':'再接 '+(28-g.score)+' 朵，收下花束',Y(342),15,iv,1)
  }
@@ -1831,7 +1891,8 @@ stopSample()
 }
 $('roses').onclick=()=>mode==='garden'&&garden.phase==='done'&&present('玫瑰里的六句祝福',Object.values(wishes));
 const giftWait=2.3, giftTail=2.14, bouquetReady=2.65;
-function rewardDuration(g){return g.score===20?(g.unwrapped??giftWait)+giftTail:2.55}
+const quietMotion=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rewardDuration(g){return g.score===20?(g.unwrapped??giftWait)+giftTail:g.score===10&&!quietMotion?3.65:2.55}
 function bowControl(){
  const b=$('bow'),g=garden;
  if(active()&&g.score===20&&g.unwrapped==null&&!g.skipReward&&g.time-g.bloom>=.25)
@@ -2473,6 +2534,25 @@ function ping(n){
  g.gain.setValueAtTime(.001,a);g.gain.exponentialRampToValueAtTime(.055,a+.012);g.gain.exponentialRampToValueAtTime(.0001,a+.8);
  o.connect(g);g.connect(fxBus());o.start();o.stop(a+.84)
 }
+function finishRoses(g){
+ if(g.phase!=='play')return;
+ g.score=28;g.phase='finish';g.end=g.time;g.wish=wishes[28];g.wishAt=g.time;
+ g.flowers=[];dir=0;controls()
+}
+function guardLastRose(g){
+ if(g.finalTimer||g.phase==='done')return;
+ const stamp=g.time;
+ g.finalTimer=setTimeout(()=>{
+  g.finalTimer=0;
+  if(mode!=='garden'||garden!==g||g.phase==='done')return;
+  if(menuOpen||document.hidden){guardLastRose(g);return}
+  const stalled=g.time===stamp;
+  if(g.score===27&&(stalled||g.time-g.lastAt>3.4))finishRoses(g);
+  else if(stalled&&g.phase==='finish'){g.end=g.time-4;g.phase='done';controls()}
+  if(stalled){size();resume()}
+  guardLastRose(g)
+ },1800)
+}
 function advance(dt){
  let g=garden;
  g.time+=dt;
@@ -2482,6 +2562,14 @@ function advance(dt){
  }
 g.drift=(g.drift||0)+dt*(g.time-g.wishAt<1.75||g.time-g.bloom<rewardDuration(g)?0:1);
  if(g.phase==='finish'&&g.time-g.end>=bouquetReady){g.phase='done';controls()}
+ if(g.score===27){
+  if(g.lastAt==null)g.lastAt=g.time;
+  guardLastRose(g);
+  if(g.time-g.lastAt>=3.3){finishRoses(g);return}
+  // Discard missed roses below the basket before choosing the gold one.
+  g.flowers=g.flowers.filter(f=>Number.isFinite(f.born)&&g.drift-f.born<2.72);
+  if(!g.flowers.length)g.next=g.drift
+ }
  if(!active())return;
  if(dir)g.aimed=g.move=g.time;if(dir)g.target=Math.max(-148,Math.min(148,g.x+dir*440*dt));
  g.x+=Math.sign(g.target-g.x)*Math.min(Math.abs(g.target-g.x),dt*720);
@@ -2496,13 +2584,14 @@ g.trail=(g.trail||[]).filter(p=>g.time-p.at<.55);
  g.flowers=g.flowers.filter(f=>{
  let a=g.drift-f.born;f.y=-242+a*178;f.pos=f.x+13*Math.sin(a*2.65+f.k);
  let direct=Math.abs(f.pos-g.x)<57&&g.time-g.move<1.35&&g.time-g.aimed<1.65;
- if(g.score===27){if(g.lastRose&&g.flowers.includes(g.lastRose)&&f!==g.lastRose)return false;g.lastRose=f;f.golden=true;f.rainbow=false};
+ if(g.score===27){if(f.y>241)return false;if(g.lastRose&&g.flowers.includes(g.lastRose)&&f!==g.lastRose)return false;g.lastRose=f;f.golden=true;f.rainbow=false};
  if((f.golden||g.time<g.magnet)&&f.y>51)f.pos+=(g.x-f.pos)*Math.min(1,(f.y-51)/119);
  if(active()&&f.y>=143&&f.y<=241&&Math.abs(f.pos-g.x)<60){
  g.score++;g.hit=g.time;
  if(g.score===10||g.score===20){g.bloom=g.time;g.skipReward=false;g.jump=g.time;if(g.score===10&&enabled&&ac)try{
 
    [67,71,74,79].forEach((n,j)=>pluck(n,ac.currentTime+.85+j*.105,.023,1.3,true));
+   if(!quietMotion)[79,83,86,91].forEach((n,i)=>pluck(n,ac.currentTime+[1.72,2.02,2.28,2.62][i],.019+i*.004,1.42,true));
 
  }catch(error){console.warn('Reward note unavailable',error)}}
  if(f.rainbow||f.golden){g.special=g.time;g.jump=g.time}g.sparks.push({x:f.pos,y:f.y,at:g.time});
@@ -2523,6 +2612,8 @@ if(g.chain===20){blueRose=true;g.blue=g.time}
  checkpoint();
  if(f.golden){g.magnet=g.time+1.65;g.hitGold=g.time}
  if(wishes[g.score]){if(g.msgAt===g.time)g.msgAt+=1.8;g.wish=wishes[g.score];g.wishAt=g.time}
+ if(g.score===28){finishRoses(g);guardLastRose(g)}
+ try{
  if(g.score===28){theme(0,.18,.043);if(enabled&&ac)strings([43,55,59,62],ac.currentTime,3.2,.008)}
  else if(wishes[g.score]&&enabled&&ac){duckUntil=ac.currentTime+1.52;
  const j=g.score/5-1;
@@ -2530,9 +2621,10 @@ if(g.chain===20){blueRose=true;g.blue=g.time}
  }
  else if(g.msgAt===g.time)theme(g.score%5===0?0:1,.093,.036);
  else pluckNow([67,71,74,76,79,83,86][g.score%7]);
+ }catch(err){g.audioLimited=true}
  notify(g.score+' / 28 '+(wishes[g.score]||''));
- if(g.score===27)g.lastRose=null;
- if(g.score===28){g.phase='finish';g.end=g.time;dir=0;controls()}
+ if(g.score===27){g.lastRose=null;g.lastAt=g.time;guardLastRose(g)}
+
  return false
  }
  if(f.y>=242&&active()&&!g.rescued){g.rescued=true;g.fetch=g.time;g.msgAt=g.time;g.msg='别急，漏掉的这朵我叼回来啦！';f.x=g.x;f.born=g.drift-1.94;f.golden=true;return true}
@@ -2902,7 +2994,7 @@ if(mode==='cake'&&cake.step>0&&cake.step<7&&!cake.drag){
 }
 }
 function animate(now){
- const dt=Math.max(0,(now-last)/1000);last=now;if(menuOpen){frame=requestAnimationFrame(animate);return}elapsed+=dt;if(mode==='ending')tickEnding(dt);if(mode==='festival')tickFest(dt);if(mode==='wish')tickWish();if(mode==='post')tickPost(dt);if(mode==='lake')drift(Math.min(dt,.1));if(mode==='garden')advance(Math.min(dt,.1));if(mode==='room'||mode==='garden'||mode==='lake'||mode==='post'||mode==='cake')melody();
+ const dt=Math.max(0,(now-last)/1000);last=now;if(menuOpen){frame=requestAnimationFrame(animate);return}elapsed+=dt;if(mode==='ending')tickEnding(dt);if(mode==='festival')tickFest(dt);if(mode==='wish')tickWish();if(mode==='post')tickPost(dt);if(mode==='lake')drift(Math.min(dt,.1));if(mode==='garden')advance(Math.min(dt,.1));if(mode==='room'||(mode==='garden'&&!garden.audioLimited)||mode==='lake'||mode==='post'||mode==='cake')try{melody()}catch(err){if(mode!=='garden')throw err;garden.audioLimited=true}
  if(mode!=='cover'){
  const prev=t;
  const speed=mode==='movie'&&t>=3?1.38:1;
@@ -2920,7 +3012,14 @@ if(prev<3&&t>=3)notify('零点到了。世界上有一个特别的人，又迎�
  mode='end';controls();notify('妮妮姐，生日快乐！28 岁的第一封信，我想让你在零点就收到。去找小猫。')
  }
  }
- try{draw()}catch(err){if(mode!=='opening'&&mode!=='end')throw err;paperBackup();return}
+ try{draw()}catch(err){
+  if(mode==='garden'&&garden.score>=27&&!garden.lite){
+   garden.lite=true;garden.perfect=false;lowMemory=true;
+   if(garden.score===27)finishRoses(garden);
+   size()
+  }else if(mode==='opening'||mode==='end'){paperBackup();return}
+  else throw err
+ }
  if(mode==='end'&&t-opened>=2.8)clearTimeout(letterTimer);
  frame=requestAnimationFrame(animate)
 }
