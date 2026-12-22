@@ -1933,7 +1933,7 @@ function hideMenu(){
  if(mode==='movie'||mode==='mail'||mode==='opening'||mode==='end')audioPlay()
 }
 function menu(kind){
- cancelWish();menuOpen=true;music.pause();if(ac)ac.suspend().catch(()=>{});
+ cancelWish();menuOpen=true;endBackup();music.pause();if(ac)ac.suspend().catch(()=>{});
  $('gameMenu').hidden=false;
  let fresh=kind==='fresh',confirming=kind==='confirm';
 $('channels').hidden=confirming;channels()
@@ -2754,6 +2754,53 @@ function openingMusic(){
  return enabled&&bg&&!menuOpen&&!document.hidden&&['movie','mail','opening','end'].includes(mode)&&t<35.98
 }
 let playAttempt=0, retryTimer;
+let introBus=null, introBeat=0, introNext=0, lastMediaTime=-1, lastProgress=0;
+function endBackup(){
+ if(!introBus)return;
+ const old=introBus;introBus=null;
+ try{
+  const now=ac.currentTime;
+  old.gain.cancelScheduledValues(now);
+  old.gain.setTargetAtTime(0,now,.035);
+  setTimeout(()=>old.disconnect(),240)
+ }catch{}
+}
+// Keep a small local arrangement available while the original recording buffers.
+function followIntro(){
+ if(!openingMusic()||!ac||ac.state!=='running'){endBackup();return}
+ const now=ac.currentTime;
+ if(!music.paused&&!music.seeking&&music.readyState>=2&&music.currentTime>0&&music.currentTime!==lastMediaTime){
+  lastMediaTime=music.currentTime;lastProgress=now;endBackup();return
+ }
+ if(now-lastProgress<.36||now<introNext)return;
+ if(!introBus){
+  introBus=ac.createGain();introBus.connect(ac.destination);
+  introBeat=0
+ }
+ const n=introBeat++,j=n%8;
+ const chords=[[55,59,62,67],[52,55,59,64],[48,55,60,64],[50,57,62,66]];
+ const chord=chords[Math.floor(n/8)%4];
+ if(t<3){
+  pluck(74,now,.048,1.45,true,introBus,'movie');
+  pluck(55,now,.036,1.6,true,introBus,'movie');
+  introNext=now+.98;introBeat=0;return
+ }
+ if(j===0)pluck(chord[0]-12,now,.064,3.2,true,introBus,'movie');
+ const note=Math.floor(n/8)%4===0?[67,71,74,0,81,79,74,0][j]:chord[[0,1,2,1,3,2,1,2][j]]+12;
+ if(note)pluck(note,now,.042,1.85,true,introBus,'movie');
+ introNext=now+.39
+}
+music.addEventListener('playing',()=>{
+ if(!openingMusic()){if(mode!=='room')music.pause();return}
+ if(Math.abs(music.currentTime-t)>.85&&music.seekable.length){
+  try{music.currentTime=t}catch{}
+ }
+});
+function retryIntro(){
+ if(!openingMusic())return;
+ if(music.error)try{music.load()}catch{}
+ audioPlay()
+}
 function audioPlay(retry=true){if(mode==='ending'||mode==='festival'||mode==='wish'||mode==='room'||mode==='garden'||mode==='lake'||mode==='post'||mode==='cake'){if(enabled&&!ac)chime();return}
  if(!openingMusic())return;
  clearTimeout(retryTimer);
@@ -2770,7 +2817,7 @@ function audioPlay(retry=true){if(mode==='ending'||mode==='festival'||mode==='wi
 function recoverAudio(e){
  if(!ready||!enabled||menuOpen||document.hidden||mode==='cover'||sound.contains(e.target))return;
  if(!ac||ac.state!=='running')unlock();
- if(openingMusic()&&music.paused)audioPlay()
+ if(openingMusic()&&(music.paused||music.error))retryIntro()
 }
 document.addEventListener('click',recoverAudio,true);
 document.addEventListener('touchend',recoverAudio,{capture:true,passive:true});
@@ -2788,6 +2835,7 @@ duckUntil=(ac?.currentTime||0)+.79;
  });}catch{}
 }
 function fadeIntro(){
+ endBackup();
  const from=music.volume,at=performance.now();
  function fade(){
  if(mode!=='room'||music.paused)return;
@@ -2799,6 +2847,8 @@ function start(){stopBirthday();dir=0;firstWish=-1;petted=null;lastGift='';cake=
 setSpeed(1);collected=0;
 pats=[];blueRose=perfect=souvenirStar=false;
  mode='movie';t=0;opened=0;last=performance.now();controls();
+ unlock();endBackup();introNext=0;lastMediaTime=-1;lastProgress=ac?.currentTime||0;
+ if(music.error)try{music.load()}catch{}
  try{music.currentTime=0}catch{}try{music.volume=.69}catch{}audioPlay();notify('23点59分57秒，倒计时开始。');draw()
 }
 function mail(){
@@ -2822,9 +2872,10 @@ function animate(now){
  const speed=mode==='movie'&&t>=3?1.38:1;
  if(mode==='movie'&&prev<3&&prev+dt>=3)setSpeed(1.38);
  t+=dt*speed;
+ if(stageIndex[mode]===1||introBus)try{followIntro()}catch{endBackup()}
  if(mode==='movie'){
- if(enabled&&ac&&prev<.12&&t>=.12)pluck(79,ac.currentTime,.017,2.63,true);
- if(enabled&&ac&&prev<3&&t>=3){strings([43,55,62],ac.currentTime,4.2,.006);theme(0,.27,.022)}
+ if(enabled&&bg&&ac&&prev<.12&&t>=.12)try{pluck(79,ac.currentTime,.036,2.63,true)}catch{}
+ if(enabled&&bg&&ac&&prev<3&&t>=3)try{strings([43,55,62],ac.currentTime,4.2,.006);if(!introBus)theme(0,.27,.022)}catch{}
 
 if(prev<3&&t>=3)notify('零点到了。世界上有一个特别的人，又迎来了属于她的新一岁。');
  if(t>=18.52)mail();else if(canOpenMail()&&tap.hidden)tap.hidden=false
@@ -2892,11 +2943,11 @@ tap.addEventListener('touchend',e=>{
 },{passive:false});
 $('skip').onclick=()=>{if(mode!=='movie')return;t=19.55;mail();audioPlay();draw()};
 $('again').onclick=()=>menu('pause');
-sound.onclick=()=>{enabled=!enabled;if(enabled&&!bg&&!fx){bg=fx=true;channels();try{localStorage.removeItem('nini.mix3')}catch{}}checkpoint();renderSound();if(mode==='wish'&&wish.phase==='count'){if(bg)playBirthday(elapsed-wish.start);if(!enabled&&ac)ac.suspend().catch(()=>{});return}if(enabled){unlock();if(music.paused)audioPlay()}else if(ac)ac.suspend().catch(()=>{})};
+sound.onclick=()=>{enabled=!enabled;if(enabled&&!bg&&!fx){bg=fx=true;channels();try{localStorage.removeItem('nini.mix3')}catch{}}checkpoint();renderSound();if(mode==='wish'&&wish.phase==='count'){if(bg)playBirthday(elapsed-wish.start);if(!enabled&&ac)ac.suspend().catch(()=>{});return}if(enabled){unlock();if(openingMusic())retryIntro();else if(music.paused)audioPlay()}else{endBackup();music.pause();if(ac)ac.suspend().catch(()=>{})}};
 function resume(){
  if(!ready)return;cancelAnimationFrame(frame);watchLetter();
- if(document.hidden){stopSample();checkpoint();cancelWish();music.pause();if(ac)ac.suspend().catch(()=>{});return}
- last=performance.now();frame=requestAnimationFrame(animate);if(menuOpen)return;if(enabled&&ac)resumeContext();if(mode!=='cover')audioPlay()
+ if(document.hidden){endBackup();stopSample();checkpoint();cancelWish();music.pause();if(ac)ac.suspend().catch(()=>{});return}
+ last=performance.now();frame=requestAnimationFrame(animate);if(menuOpen)return;if(enabled&&ac)resumeContext();if(openingMusic())retryIntro();else if(mode!=='cover')audioPlay()
 }
 document.addEventListener('visibilitychange',resume);
 window.addEventListener('resize',()=>{if(ready)size()});
