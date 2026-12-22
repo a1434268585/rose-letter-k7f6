@@ -195,6 +195,7 @@ nav{z-index:4;gap:6px}
 <noscript>请在支持 JavaScript 的浏览器中打开这封信。</noscript>
 </main>
 <script>
+const catButtonAt=2.2;
 function theater(c,pic,W,H){
 const PI=Math.PI,tau=PI*2,cl=x=>Math.max(0,Math.min(1,x)),s=x=>(x=cl(x),x*x*(3-2*x)),go=(a,b,v)=>s((v-a)/(b-a)),box=(a,b,d,e,t)=>go(a,b,t)*(1-go(d,e,t)),X=W/2,u=Math.min(W/390,H/754),unit=Math.min(W/395,H/746);
 const gold='#ffdc98',iv='#fff6dc',sky='#051439',y0=H*.32;
@@ -1536,7 +1537,7 @@ if(twinkle){let a=now-twinkle.at;if(a<.9)group(1-a/.9,()=>{for(let i=0;i<9;i++)s
    });
    let m=go(16.12,18.52,t);
    group(m*(1-go(1.36,1.86,k)),()=>{c.translate(X,H*.46);c.rotate((1-m)*-.36);c.scale(.56+.44*m,.56+.44*m);c.translate(-X,H*(-.46+.13*(1-m)));mail(now,k)});
-   if(!video)group(go(18.52,19.45,t)*(1-a),()=>{let y=H*.46+81*u;title('点击拆开',y,16,iv,3.1);bars(y,55)});
+   if(!video)group(go(17.95,18.52,t)*(1-a),()=>{let y=H*.46+81*u;title('点击拆开',y,16,iv,3.1);bars(y,55)});
    if(k>1.37){
     let g=go(1.37,2.12,k);
     group(g,()=>{
@@ -1549,7 +1550,7 @@ if(twinkle){let a=now-twinkle.at;if(a<.9)group(1-a/.9,()=>{for(let i=0;i<9;i++)s
      label('28 岁的第一封信，',0,-12,16,'#624135',.8);
      label('我想让你在零点就收到。',0,18,16,'#624135',.8);
      c.save();c.translate(0,66);c.scale(.95,.95);seal();c.restore();c.restore();
-     if(!video)group(go(2.2,2.8,k),()=>{button(H*.338+154*u,'去找小猫')})
+     if(!video)group(go(catButtonAt,2.8,k),()=>{button(H*.338+154*u,'去找小猫')})
     })
    }
  }
@@ -1588,7 +1589,8 @@ function rustle(){
  const src=ac.createBufferSource(),v=ac.createGain(),f=ac.createBiquadFilter();f.type='bandpass';f.frequency.value=1700;v.gain.value=.1;src.buffer=buf;src.connect(f);f.connect(v);v.connect(fxBus());src.start()
 }
 function size(){
- W=canvas.clientWidth;H=canvas.clientHeight;if(!W||!H)return;
+ if(!canvas.clientWidth||!canvas.clientHeight)return;
+ W=canvas.clientWidth;H=canvas.clientHeight;
  u=Math.min(W/390,H/754);
  let d=Math.min(devicePixelRatio||1,2,Math.sqrt(3400000/W/H));
  canvas.width=Math.round(W*d);canvas.height=Math.round(H*d);
@@ -2552,7 +2554,7 @@ function place(el,x,y,w,h,name){
 function choices(){
 strokeCat.hidden=true;if(mode==='room'&&step>=4)place(strokeCat,W/2,H/2+6*u,181*u,191*u,'摸摸小猫的耳朵、脑袋或蝴蝶结')
  action.hidden=petCat.hidden=true;skyKey.hidden=true;if(endControls()||festButtons()||wishButtons()||cakeButtons()||postButtons()||lakeButtons())return;if(mode==='garden'){ $('again').hidden=false;const intro=garden.phase==='intro';if(intro)place(action,W/2,H/2+243*u,180*u,52*u,'开始接花');else if(garden.phase==='done'){place(action,W/2-85*u,H/2+332*u,164*u,52*u,'再玩一次');place(petCat,W/2+85*u,H/2+332*u,164*u,52*u,'去星光湖')}return}
- if(mode==='end')place(action,W/2,H*.338+154*u,178*u,54*u,'去找小猫');
+ if(mode==='end')place(action,W/2,H*.338+38*u,322*u,302*u,'去找小猫');
  if(mode!=='room')return;
  $('again').hidden=false;
  let y=H*.5;
@@ -2567,15 +2569,15 @@ function page(n){
  if(n===5){petted=true;if(!pats.length)pats.push("head")};if(n===6&&step===4&&!petted)petted=false;
  step=n;changed=elapsed;
 affection={at:-9,n:0};
- if(!n){mode='room';entered=elapsed;woke=Infinity;fadeIntro();nextNote=elapsed;chime()}
+ if(!n){mode='room';entered=elapsed;woke=Infinity;try{fadeIntro()}catch{}nextNote=elapsed;chime()}
  if(n===1)woke=elapsed;
  if(n===1||n===5){try{if(enabled&&ac){let o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.setValueAtTime(540,t);o.frequency.exponentialRampToValueAtTime(873,t+.11);o.frequency.exponentialRampToValueAtTime(412,t+.47);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.038,t+.06);g.gain.exponentialRampToValueAtTime(.0001,t+.55);o.connect(g);g.connect(fxBus());o.start(t);o.stop(t+.56)}}catch{}}
  if(n>=5)chime();
  controls();notify(n?lines[n].join(''):'第二幕，小猫的秘密任务。轻轻点醒小猫。');draw()
 }
 action.onclick=()=>{
- if(mode==='ending'){endingAction();return}if(mode==='festival'){nextSecret();return}if(mode==='wish'){wishAction();return}if(mode==='cake'){if(cake.step===7)enterCake();else if(!cake.step)decorate();return}if(mode==='post'){sendPost();return}if(mode==='lake'){enterLake();return}if(mode==='garden'){visit('play');return}if(mode==='end'){page(0);return}if(step===6){visit('intro');return}
- if(elapsed-changed<(step===1||step===5?.84:.25))return;
+ if(mode==='ending'){endingAction();return}if(mode==='festival'){nextSecret();return}if(mode==='wish'){wishAction();return}if(mode==='cake'){if(cake.step===7)enterCake();else if(!cake.step)decorate();return}if(mode==='post'){sendPost();return}if(mode==='lake'){enterLake();return}if(mode==='garden'){visit('play');return}if(mode==='end'){goToCat();return}if(step===6){visit('intro');return}
+ if(step>0&&elapsed-changed<.22)return;
  page(step>=4?6:step+1)
 };
 petCat.onclick=()=>{if(mode==='ending'&&ending.state==='done'){start();return}if(mode==='festival'&&festival.done){finalScene();return}if(mode==='wish'&&wish.phase==='done'){secret();return}if(mode==='cake'&&cake.step===7){enterWish();return}if(mode==='post'&&post.state==='done'){enterCake();return}if(mode==='lake'&&lake.phase==='won'){enterPost();return}if(mode==='garden'&&garden.phase==='done'){enterLake();return}if(step===4&&elapsed-changed>.32)page(5)};
@@ -2780,7 +2782,7 @@ function fadeIntro(){
  const from=music.volume,at=performance.now();
  function fade(){
  if(mode!=='room'||music.paused)return;
- let k=Math.min(1,(performance.now()-at)/480);music.volume=from*(1-k);
+ let k=Math.min(1,(performance.now()-at)/480);try{music.volume=from*(1-k)}catch{music.pause();return}
  if(k<1)requestAnimationFrame(fade);else music.pause()
  }fade()
 }
@@ -2816,13 +2818,25 @@ function animate(now){
  if(enabled&&ac&&prev<3&&t>=3){strings([43,55,62],ac.currentTime,4.2,.006);theme(0,.27,.022)}
 
 if(prev<3&&t>=3)notify('零点到了。世界上有一个特别的人，又迎来了属于她的新一岁。');
- if(t>=18.52)mail();else if(prev<16.12&&canOpenMail())tap.hidden=false
+ if(t>=18.52)mail();else if(canOpenMail()&&tap.hidden)tap.hidden=false
  }
- if(mode==='opening'&&t-opened>=2.75){
- mode='end';controls();notify('妮妮姐，生日快乐！28 岁的第一封信，我想让你在零点就收到。去找小猫。')
+ if(mode==='opening'&&t-opened>=catButtonAt){
+ clearTimeout(letterTimer);mode='end';controls();notify('妮妮姐，生日快乐！28 岁的第一封信，我想让你在零点就收到。去找小猫。')
  }
  }
  draw();frame=requestAnimationFrame(animate)
+}
+let letterTimer;
+function watchLetter(){
+ clearTimeout(letterTimer);
+ if(mode!=='opening'||document.hidden)return;
+ const token=opened;
+ letterTimer=setTimeout(()=>{
+   if(mode!=='opening'||opened!==token||document.hidden||menuOpen)return;
+   // Some embedded browsers stop delivering frames after a touch or app switch.
+   t=Math.max(t,opened+2.81);
+   mode='end';controls();draw();resume()
+ },3000)
 }
 function handleTap(){
  if(!ready||menuOpen||document.hidden)return;
@@ -2830,11 +2844,22 @@ function handleTap(){
  else if(canOpenMail()){
    const early=mode==='movie';
    t=Math.max(t,18.52);mode='opening';opened=t;last=performance.now();
-   controls();draw();unlock();
+   watchLetter();controls();draw();unlock();
    if(early){setSpeed(1);audioPlay()}rustle()
    try{theme(0,.235,.054)}catch{}
  }
 };
+function goToCat(){
+ if(mode!=='end'||menuOpen||document.hidden||!ready)return;
+ page(0)
+}
+action.addEventListener('touchend',e=>{
+ if(mode!=='end'||menuOpen||e.changedTouches.length!==1||e.touches.length)return;
+ const p=e.changedTouches[0],r=action.getBoundingClientRect();
+ if(p.clientX<r.left||p.clientX>r.right||p.clientY<r.top||p.clientY>r.bottom)return;
+ if(e.cancelable)e.preventDefault();
+ goToCat()
+},{passive:false});
 tap.onclick=handleTap;
 tap.addEventListener('touchend',e=>{
  if(e.changedTouches.length!==1||e.touches.length)return;
@@ -2847,13 +2872,13 @@ $('skip').onclick=()=>{if(mode!=='movie')return;t=19.55;mail();audioPlay();draw(
 $('again').onclick=()=>menu('pause');
 sound.onclick=()=>{enabled=!enabled;if(enabled&&!bg&&!fx){bg=fx=true;channels();try{localStorage.removeItem('nini.mix3')}catch{}}checkpoint();renderSound();if(mode==='wish'&&wish.phase==='count'){if(bg)playBirthday(elapsed-wish.start);if(!enabled&&ac)ac.suspend().catch(()=>{});return}if(enabled){unlock();if(music.paused)audioPlay()}else if(ac)ac.suspend().catch(()=>{})};
 function resume(){
- if(!ready)return;cancelAnimationFrame(frame);
+ if(!ready)return;cancelAnimationFrame(frame);watchLetter();
  if(document.hidden){stopSample();checkpoint();cancelWish();music.pause();if(ac)ac.suspend().catch(()=>{});return}
  last=performance.now();frame=requestAnimationFrame(animate);if(menuOpen)return;if(enabled&&ac)resumeContext();if(mode!=='cover')audioPlay()
 }
 document.addEventListener('visibilitychange',resume);
 window.addEventListener('resize',()=>{if(ready)size()});
-window.addEventListener('pageshow',e=>{if(e.persisted)resume()});
+window.addEventListener('pageshow',()=>{if(ready&&stageIndex[mode]===1)size();resume()});
 canvas.addEventListener('contextlost',()=>{
  if(mode==='garden'&&garden){garden.simpleGift=true;checkpoint()}
 });
